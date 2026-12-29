@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "pnpm --recursive run test",
+    "test:scripts": "vitest run --dir scripts",
     "test:db": "supabase test db",
     "test:api": "pnpm --filter @hell-let-logged/backend test:api",
     "test:e2e": "pnpm build && pnpm --filter @hell-let-logged/frontend test:e2e",
@@ -21,8 +22,11 @@
     "db:empty": "supabase db query \"truncate public.matches, public.role_levels, public.clan_tags, public.player_progress\"",
     "db:reset": "supabase db reset",
     "db:types": "node scripts/generate-types.mjs",
+    "db:lint": "supabase db lint --level warning --fail-on warning && supabase db advisors --fail-on warn",
     "env:local": "node scripts/setup-env.mjs",
-    "ocr:measure": "pnpm --filter @hell-let-logged/frontend ocr:measure"
+    "ocr:measure": "pnpm --filter @hell-let-logged/frontend ocr:measure",
+    "merge:main": "node scripts/merge-main.mjs",
+    "github:check": "node scripts/github-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
@@ -31,7 +35,8 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "supabase": "~3.4.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.77.0"
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24"

@@ -10,6 +10,10 @@ allowBuilds:
   esbuild: true
   tesseract.js: false
 
+# A compromised release is usually unpublished within hours: nothing younger
+# than a day is installed.
+minimumReleaseAge: 1440
+
 # ExcelJS asks for old versions with known vulnerabilities.
 overrides:
   exceljs>unzipper: ^0.12.5

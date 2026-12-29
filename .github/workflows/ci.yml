@@ -1,0 +1,72 @@
+# Every check, on every push to any branch. main's ruleset requires both jobs by
+# name: renaming one means updating the ruleset and scripts/github-check.mjs.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a branch cancels its run still going; on main every commit keeps its run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  quality:
+    name: Types, lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # First: it also brings the local setup action.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm check
+      - run: pnpm test:scripts
+
+  database-and-browser:
+    name: Database and browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      # First: it also brings the local setup action.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+
+      # Linux takes the local port of outgoing connections from 32768-60999, where
+      # Supabase's ports (55321-55323) sit: above them, the two never meet.
+      - name: Keep outgoing connections off Supabase's ports
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="56000 65000"
+      - name: Start local Supabase
+        run: pnpm exec supabase start -x studio,postgres-meta
+      - run: pnpm env:local
+
+      - run: pnpm db:lint
+      - name: Generated types match the migrations
+        run: pnpm db:types && git diff --exit-code backend/src/database.types.ts
+      - run: pnpm test:db
+      - run: pnpm test:api
+
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @hell-let-logged/frontend exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: pnpm --filter @hell-let-logged/frontend exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:e2e
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-traces
+          path: frontend/test-results
+          retention-days: 7

@@ -7,8 +7,9 @@
 SHELL := bash
 .DEFAULT_GOAL := help
 .PHONY: help local dev stop setup install env dev-api build preview \
-        db-start db-stop db-status db-empty db-reset db-migrate db-migration db-types db-test db-studio \
-        lint lint-fix typecheck test test-api test-e2e check check-all ocr-measure clean clean-all
+        db-start db-stop db-status db-empty db-reset db-migrate db-migration db-types db-lint db-test db-studio \
+        lint lint-fix typecheck test test-api test-e2e test-scripts check check-all audit ocr-measure \
+        github-check merge clean clean-all
 
 PNPM     := pnpm
 SUPABASE := $(PNPM) exec supabase
@@ -86,6 +87,9 @@ db-migration: ## New migration: make db-migration name=description
 db-types: ## Regenerate the backend's database types, after a migration
 	$(PNPM) db:types
 
+db-lint: ## Supabase's checks on the local database: SQL functions, security, performance (requires db-start)
+	$(PNPM) db:lint
+
 db-test: ## Permission tests, inside the local database (requires db-start)
 	$(PNPM) test:db
 
@@ -113,10 +117,24 @@ test-e2e: ## Browser tests on the production build (requires db-start; installs 
 	$(FRONTEND) exec playwright install chromium
 	$(PNPM) test:e2e
 
+test-scripts: ## The merge script and the commit hook, on throwaway repositories
+	$(PNPM) test:scripts
+
 check: ## Quick checks: types, lint, tests that need no database
 	$(PNPM) check
 
-check-all: check db-test test-api test-e2e ## Every check, database and browser included (requires db-start)
+check-all: check test-scripts db-lint db-test test-api test-e2e ## Every check, database and browser included (requires db-start)
+
+audit: ## Known vulnerabilities in the dependencies
+	$(PNPM) audit
+
+# --- GitHub (requires gh, signed in) ------------------------------------------
+
+merge: ## Merge the pushed branch into main through a pull request, once CI passes (yes=1 skips the question, checks=0 the local checks)
+	$(PNPM) merge:main $(if $(yes),--yes) $(if $(filter 0,$(checks)),--no-checks)
+
+github-check: ## The repository's settings on GitHub and its last runs, against the expected ones
+	$(PNPM) github:check
 
 # --- Screenshot reader --------------------------------------------------------
 
