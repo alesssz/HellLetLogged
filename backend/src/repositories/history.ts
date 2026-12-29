@@ -1,13 +1,13 @@
 import type { Database } from '../database.types'
-import type { History } from '../history'
+import type { History, Move } from '../history'
 import { toRow, type MatchRepository } from './matches'
 import type { DatabaseClient } from './session'
 
 export interface HistoryRepository {
   /** Of the owner given: a member can also read the data of who shares theirs. */
   read: (userId: string) => Promise<History>
-  /** Adds everything or nothing, to the caller's own data, and leaves alone what is already there. */
-  add: (history: History) => Promise<void>
+  /** Adds everything or nothing, to the caller's own data, and leaves alone what is already there, apart from the numbers in `moves`. */
+  add: (history: History, moves: Move[]) => Promise<void>
 }
 
 export function historyRepository(database: DatabaseClient, matches: MatchRepository): HistoryRepository {
@@ -29,8 +29,9 @@ export function historyRepository(database: DatabaseClient, matches: MatchReposi
         hoursPlayed: progress.data?.hours_played ?? null,
       }
     },
-    add: async ({ matches, roleLevels, clanTags, startedOn, hoursPlayed }) => {
+    add: async ({ matches, roleLevels, clanTags, startedOn, hoursPlayed }, moves) => {
       const { error } = await database.rpc('import_history', {
+        moves,
         new_matches: matches.map(toRow),
         new_role_levels: roleLevels.map(({ role, level, reachedOn }) => ({ role, level, reached_on: reachedOn })),
         new_clan_tags: clanTags,

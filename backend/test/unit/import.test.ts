@@ -9,8 +9,8 @@ const read = (file: Buffer) => readWorkbook(file, LISTS)
 
 const NOTHING: History = { matches: [], roleLevels: [], clanTags: [], startedOn: null, hoursPlayed: null }
 
-async function importing(rows: Row[], { existing = NOTHING, keepDates = [] as number[] } = {}) {
-  return compare(existing, await read(await workbook(rows)), keepDates)
+async function importing(rows: Row[], { existing = NOTHING, ...answers }: { existing?: History, keepDates?: Set<number>, moveClashes?: boolean } = {}) {
+  return compare(existing, await read(await workbook(rows)), answers)
 }
 
 test('a match is read with its formats, and its comment as a note', async () => {
@@ -56,7 +56,7 @@ test('dates out of sequence are reported, with day and month swapped when that f
 })
 
 test('the player can keep a date as written', async () => {
-  const { toAdd } = await importing(SWAPPED, { keepDates: [5] })
+  const { toAdd } = await importing(SWAPPED, { keepDates: new Set([5]) })
   expect(toAdd.matches.slice(3).map(({ date }) => date)).toEqual(['2026-10-05', '2026-05-10', '2026-10-06'])
 })
 
@@ -68,7 +68,7 @@ test('a date that cannot be put in order is only reported', async () => {
 
 test('the period of what is added follows the dates used', async () => {
   expect((await importing(SWAPPED)).report.period).toEqual({ from: '2026-09-26', to: '2026-10-06' })
-  expect((await importing(SWAPPED, { keepDates: [4] })).report.period).toEqual({ from: '2026-05-10', to: '2026-10-06' })
+  expect((await importing(SWAPPED, { keepDates: new Set([4]) })).report.period).toEqual({ from: '2026-05-10', to: '2026-10-06' })
   expect((await importing([])).report.period).toBeNull()
 })
 
@@ -116,8 +116,8 @@ test('names that are not in the lists are counted, and their matches left out', 
 
 test('importing the same file again adds nothing and reports nothing', async () => {
   const file = await read(await workbook([...SWAPPED, { Match: 7, Date: day('2026-10-07'), Result: '0--5' }], { beside: true }))
-  const first = compare(NOTHING, file, [4])
-  const again = compare(first.toAdd, file, [])
+  const first = compare(NOTHING, file, { keepDates: new Set([4]) })
+  const again = compare(first.toAdd, file, {})
   expect(again.toAdd).toEqual({ ...NOTHING })
   expect(again.report).toMatchObject({
     added: 0, alreadyHere: 7, corrected: [], suspiciousDates: [], differences: [], beside: { added: [], differences: [] },
@@ -135,9 +135,40 @@ test('what differs is reported, and never overwritten', async () => {
   ])
 })
 
+/** Another match altogether, whatever its number. */
+const ANOTHER: Row = { 'Date': day('2026-12-28'), 'Map': 'Foy Night', 'Role': 'Sniper', 'Result': '0-5', 'Infantry Kills': 30, 'Deaths': 7 }
+const recorded = async (...rows: Row[]): Promise<History> => ({ ...NOTHING, matches: (await importing(rows)).toAdd.matches })
+
+test('a number used by two different matches is reported, and nothing is moved unless the player agrees', async () => {
+  const { toAdd, moves, report } = await importing([{}, {}], { existing: await recorded(ANOTHER) })
+  expect(report.clashes).toEqual([{
+    here: { match: 1, date: '2026-12-28', map: 'Foy Night', result: '0-5' },
+    file: { match: 1, date: '2026-01-01', map: 'Kursk Day', result: '3-2' },
+    moveTo: 3,
+  }])
+  expect(report).toMatchObject({ added: 1, alreadyHere: 0, differences: [] })
+  expect(toAdd.matches.map(({ match }) => match)).toEqual([2])
+  expect(moves).toEqual([])
+})
+
+test('the matches in the app move after every other, in their order, and leave their numbers to those in the file', async () => {
+  const existing = await recorded(ANOTHER, { ...ANOTHER, Deaths: 8 }, { Match: 9 })
+  const { toAdd, moves, report } = await importing([{}, {}, {}], { existing, moveClashes: true })
+  expect(moves).toEqual([{ from: 1, to: 10 }, { from: 2, to: 11 }])
+  expect(toAdd.matches.map(({ match }) => match)).toEqual([1, 2, 3])
+  expect(report).toMatchObject({ added: 3, alreadyHere: 0, differences: [] })
+})
+
+test('a match that the file has under another number moves there, and is not added twice', async () => {
+  const { toAdd, moves, report } = await importing([{}, ANOTHER, {}], { existing: await recorded(ANOTHER), moveClashes: true })
+  expect(moves).toEqual([{ from: 1, to: 2 }])
+  expect(toAdd.matches.map(({ match }) => match)).toEqual([1, 3])
+  expect(report).toMatchObject({ added: 2, alreadyHere: 1, differences: [] })
+})
+
 test('beside the matches, what is missing is added and what differs is reported', async () => {
   const file = await read(await workbook([], { beside: true }))
-  const { toAdd, report } = compare({ ...NOTHING, roleLevels: [{ role: 'Medic', level: 7, reachedOn: null }], clanTags: ['[OWL]'], hoursPlayed: 1200 }, file, [])
+  const { toAdd, report } = compare({ ...NOTHING, roleLevels: [{ role: 'Medic', level: 7, reachedOn: null }], clanTags: ['[OWL]'], hoursPlayed: 1200 }, file, {})
   expect(toAdd).toEqual({ matches: [], roleLevels: [{ role: 'Anti-Tank', level: 10, reachedOn: '2021-01-11' }], clanTags: ['MOSS|'], startedOn: '2020-04-19', hoursPlayed: null })
   expect(report.beside).toEqual({
     added: ['1 role level', '1 clan tag', 'Starting date'],

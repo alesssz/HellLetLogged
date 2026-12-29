@@ -1,8 +1,9 @@
 'use client'
 
-import { MAX_WORKBOOK_BYTES, WORKBOOK_TYPE, type ImportNote, type ImportReport } from '@hell-let-logged/shared'
+import { MAX_WORKBOOK_BYTES, WORKBOOK_TYPE, type ImportNote, type ImportReport, type NumberClash } from '@hell-let-logged/shared'
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
+import { ClashQuestion } from '@/components/clash-question'
 import { DateQuestion } from '@/components/date-question'
 import { DropZone, FileButton } from '@/components/files'
 import { Message } from '@/components/message'
@@ -21,6 +22,7 @@ export default function ImportPage() {
   const [file, setFile] = useState<Blob>()
   const [report, setReport] = useState<ImportReport>()
   const [keepDates, setKeepDates] = useState<number[]>([])
+  const [moving, setMoving] = useState(true)
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -43,6 +45,7 @@ export default function ImportPage() {
     if (!chosen || busy) return
     setReport(undefined)
     setKeepDates([])
+    setMoving(true)
     setDone(false)
     if (chosen.size > MAX_WORKBOOK_BYTES) {
       setError(`The file is larger than ${MAX_WORKBOOK_BYTES / 1e6} MB, the most that can be sent. Copy the newest matches into a smaller one.`)
@@ -57,6 +60,14 @@ export default function ImportPage() {
   const keep = (matches: number[], written: boolean) =>
     setKeepDates([...keepDates.filter(match => !matches.includes(match)), ...written ? matches : []])
 
+  function save() {
+    const answers = new URLSearchParams()
+    if (keepDates.length) answers.set('keepDates', keepDates.join(','))
+    if (moving) answers.set('moveClashes', 'true')
+    if (file) void send(`/import?${answers}`, file, true)
+  }
+
+  const news = report && answered(report, moving)
   const state = <Message error={error} success={busy} />
   return (
     <DropZone onFiles={choose}>
@@ -67,17 +78,17 @@ export default function ImportPage() {
           {!busy && <FileButton accept=".xlsx" onFiles={choose}>Choose a workbook</FileButton>}
         </Scene>
       )}
-      {report && done && <Done report={report} />}
-      {report && !done && (
+      {report && done && <Done report={report} moved={moving ? report.clashes : []} />}
+      {report && news && !done && (
         <>
-          <Summary report={report}>
+          <Summary report={news}>
             {state}
             {!busy && (
               <div className="flex flex-wrap gap-3">
-                {hasNews(report)
+                {hasNews(news)
                   ? (
-                      <Button onClick={() => file && void send(`/import${keepDates.length ? `?keepDates=${keepDates.join(',')}` : ''}`, file, true)}>
-                        {report.added ? `Import ${matchCount(report.added)}` : 'Import'}
+                      <Button onClick={save}>
+                        {news.added ? `Import ${matchCount(news.added)}` : 'Import'}
                       </Button>
                     )
                   : <Link href="/matches" className={buttonVariants()}>See your matches</Link>}
@@ -85,7 +96,7 @@ export default function ImportPage() {
               </div>
             )}
           </Summary>
-          <Findings report={report} keepDates={keepDates} onKeep={keep} />
+          <Findings report={report} keepDates={keepDates} onKeep={keep} moving={moving} onMove={setMoving} />
         </>
       )}
     </DropZone>
@@ -94,12 +105,24 @@ export default function ImportPage() {
 
 const hasNews = ({ added, beside }: ImportReport) => added > 0 || beside.added.length > 0
 
-const between = ({ period }: ImportReport) => period ? `from ${formatDate(period.from)} to ${formatDate(period.to)}` : ''
+/** The preview counts on moving the clashes: without, those that would go after the file's last match let none of its own in. */
+function answered(report: ImportReport, moving: boolean): ImportReport {
+  if (moving) return report
+  const added = report.added - report.clashes.filter(({ moveTo }) => moveTo > report.lastMatch).length
+  return { ...report, added, period: added ? report.period : null }
+}
 
-function Done({ report }: { report: ImportReport }) {
+function between({ period }: ImportReport): string {
+  if (!period) return ''
+  const [from, to] = [formatDate(period.from), formatDate(period.to)]
+  return from === to ? `on ${from}` : `from ${from} to ${to}`
+}
+
+function Done({ report, moved }: { report: ImportReport, moved: NumberClash[] }) {
   return (
     <Scene landscape="beach-dusk" title={report.alreadyHere ? 'You are up to date' : 'Your history is in'}>
       <p role="status">{`${matchCount(report.added)} imported${report.period ? `, ${between(report)}` : ''}.`}</p>
+      {moved.map(({ here, moveTo }) => <p key={moveTo}>{`Match ${here.match} is now match ${moveTo}.`}</p>)}
       <Link href="/matches" className={buttonVariants({ className: 'self-start' })}>See your matches</Link>
     </Scene>
   )
@@ -121,10 +144,12 @@ function Summary({ report, children }: { report: ImportReport, children: ReactNo
 }
 
 /** What deserves a look, from what needs an answer to what is only good to know. */
-function Findings({ report: { unlisted, suspiciousDates, refused, differences, beside, impossible, corrected }, keepDates, onKeep }: {
+function Findings({ report: { unlisted, suspiciousDates, refused, differences, beside, impossible, corrected, clashes }, keepDates, onKeep, moving, onMove }: {
   report: ImportReport
   keepDates: number[]
   onKeep: (matches: number[], written: boolean) => void
+  moving: boolean
+  onMove: (moving: boolean) => void
 }) {
   const { profile } = useSession()
   const unanswerable = suspiciousDates.filter(({ suggested }) => !suggested)
@@ -139,6 +164,7 @@ function Findings({ report: { unlisted, suspiciousDates, refused, differences, b
   ))
   return (
     <div className="mx-auto flex w-full max-w-(--page) flex-col gap-10 px-6 pt-10 pb-14 not-has-[legend,summary]:hidden sm:px-7">
+      {clashes.length > 0 && <ClashQuestion clashes={clashes} moving={moving} onMove={onMove} />}
       {questions.map((doubts = []) => {
         const [doubt] = doubts
         const matches = doubts.map(({ match }) => match)

@@ -13,6 +13,7 @@ export interface ImportNote {
 }
 
 export type DatedMatch = Pick<Match, 'match' | 'date'>
+export type PlayedMatch = Pick<Match, 'match' | 'date' | 'map' | 'result'>
 
 export interface SuspiciousDate {
   match: number
@@ -29,6 +30,14 @@ export interface MatchDifference {
   field: keyof Match
   here: string | number | null
   file: string | number | null
+}
+
+/** One number for two different matches: the player may have recorded some before importing their history. */
+export interface NumberClash {
+  here: PlayedMatch
+  file: PlayedMatch
+  /** The number proposed for the one here, so that the file's keeps its own. */
+  moveTo: number
 }
 
 /** What an import adds, and what it leaves for the player to look at. */
@@ -48,6 +57,7 @@ export interface ImportReport {
   impossible: ImportNote[]
   suspiciousDates: SuspiciousDate[]
   differences: MatchDifference[]
+  clashes: NumberClash[]
   /** The data beside the matches: what is added, and what differs. */
   beside: { added: string[], differences: string[] }
 }

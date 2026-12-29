@@ -6,6 +6,9 @@ export interface RoleLevel {
   reachedOn: string | null
 }
 
+/** A match that changes its number. */
+export type Move = Record<'from' | 'to', number>
+
 /** Everything the workbook holds that is not calculated: the matches, and the data beside them. */
 export interface History {
   matches: Match[]

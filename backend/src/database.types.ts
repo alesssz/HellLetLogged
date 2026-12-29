@@ -206,7 +206,7 @@ isOneToOne: false
           }
           Functions: {
             "import_history":
-{ Args: { "new_clan_tags": (string)[],"new_hours_played": number,"new_matches": Json,"new_role_levels": Json,"new_started_on": string }; Returns: undefined
+{ Args: { "moves": Json,"new_clan_tags": (string)[],"new_hours_played": number,"new_matches": Json,"new_role_levels": Json,"new_started_on": string }; Returns: undefined
                            },
 "my_access":
 { Args: Record<PropertyKey, never>; Returns: {
