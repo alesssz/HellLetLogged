@@ -12,6 +12,7 @@ Hell Let Logged records and analyses a player's Hell Let Loose matches, replacin
 |---|---|
 | What the app does, menu and style, architecture, data rules, limits of the free plans | [Design](docs/design.md) |
 | Phases, tasks, and what must be true before moving on | [Plan](docs/plan.md) |
+| CI, settings of the GitHub repository, how a branch reaches `main` | [CI and security](docs/ci-and-security.md) |
 
 ## Commands
 
@@ -28,8 +29,12 @@ From the repository root. `make help` lists the same commands as `make` targets,
 | `pnpm db:empty` | Deletes the matches and the data beside them, of every user, from the local database. Users, allowlist and lists stay |
 | `pnpm db:reset` | Recreates the local database from migrations and test users. It erases its data |
 | `pnpm db:types` | Regenerates the backend's database types, after a migration |
+| `pnpm db:lint` | Supabase's own checks on the local database: SQL functions, security, performance |
 | `pnpm db:stop` | Stops the local Supabase |
 | `pnpm lint:fix` | Fixes the style |
+| `pnpm test:scripts` | Tests the merge script and the commit hook, on throwaway repositories |
+| `pnpm merge:main` | Merges the pushed branch into `main` through a pull request, once CI passes. Only the maintainer runs it |
+| `pnpm github:check` | Compares the repository's settings on GitHub with the expected ones |
 | `pnpm ocr:measure` | Measures the reader on the screenshots in `private/`, each with its expected values in a JSON file of the same name. Heights such as `1440 1080` try them at lower resolutions |
 
 ## Constraints

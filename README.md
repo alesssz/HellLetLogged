@@ -38,11 +38,12 @@ make local   # site and API with hot reload
 
 Open http://localhost:3300 and sign in as `player@hellletlogged.local` or `admin@hellletlogged.local`, password `hellletlogged`. `make check` runs types, lint and unit tests; `make stop` stops Supabase and keeps the data; `make help` lists every command.
 
-The Git hook refuses a commit whose email is not the maintainer's GitHub noreply address, set in each clone with `git config user.email`.
+The Git hook refuses a commit whose email is not the maintainer's GitHub noreply address, set in each clone with `git config user.email`. A branch reaches `main` with `make merge`, once CI passes.
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
 | [Design](docs/design.md) | What the app does, menu and style, data rules, permissions, architecture, limits of the free plans |
+| [CI and security](docs/ci-and-security.md) | What runs on every push, the repository's settings, how a branch reaches `main` |
 | [Plan](docs/plan.md) | The phases of the work, each with the check that ends it |
