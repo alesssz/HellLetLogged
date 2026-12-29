@@ -151,7 +151,8 @@ The phases that lead to the first version described in the [design](design.md).
 - Keys go in Vercel's settings, never in the project's files.
 - The administrator is set in the database: their email on the allowlist, and the role once they have signed in.
 - The daily request that keeps Supabase active.
-- *Check:* sign-in works with Google and with nothing else, a full workbook imports within Vercel's limits, and the permission tests pass online.
+- The API limits how many requests it accepts from each user and address, before it is reachable from outside. The counter is shared: one in memory would be separate for each of Vercel's instances. The 20 CodeQL alerts dismissed for this (`js/missing-rate-limiting`) are reopened, and closed by the fix.
+- *Check:* sign-in works with Google and with nothing else, a full workbook imports within Vercel's limits, too many requests are refused, and the permission tests pass online.
 
 **5.3 Backups**
 - The free plan is not to be relied on for backups: the app reminds users to export their data now and then.
