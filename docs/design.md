@@ -150,8 +150,9 @@ Nicknames and server names with symbols or non-Latin letters are the hardest to 
 The app and the workbook are used side by side for a while. New matches are entered **only in the app**, which prepares the rows to paste into the workbook.
 
 - **Repeatable import:** matches are recognised by number. Missing ones are added, differences are reported, nothing is overwritten on its own.
+- **One number, two matches:** a player who records matches before importing their history gives them numbers that the workbook already uses. Two matches are taken for different ones when more than a quarter of the values recorded on both sides differ. The preview shows them, and proposes to move those in the app after every other, or to the number the workbook has them under. The player can leave the workbook's out instead.
 - **Data beside the matches:** imported with the same rules. Missing values are added, differences are reported.
-- **Preview:** before saving, it shows how many matches will be added and the period they cover. Only a doubtful date asks for an answer. Names that are not in the lists come next, each with how many matches it keeps out; rows with problems, differences and corrections are listed below, closed.
+- **Preview:** before saving, it shows how many matches will be added and the period they cover. Only a number used by two different matches and a doubtful date ask for an answer. Names that are not in the lists come next, each with how many matches it keeps out; rows with problems, differences and corrections are listed below, closed.
 - **All or nothing:** an import that fails halfway leaves nothing behind.
 - **The file is not kept:** the backend reads it for the preview, and again to import it.
 - **Export:** an Excel file with the same 74 columns in the same order, for every match or from a given one on. The calculated columns hold values, not formulas. The file can also be imported again, notes included.

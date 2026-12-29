@@ -24,33 +24,41 @@ set local role authenticated;
 
 select pg_temp.become('a');
 select throws_ok(
-  $$ select public.import_history(jsonb_build_array(pg_temp.played(1, 10), pg_temp.played(2, -1)), '[]', '{ABC}', '2020-01-01', 5) $$,
+  $$ select public.import_history('[]', jsonb_build_array(pg_temp.played(1, 10), pg_temp.played(2, -1)), '[]', '{ABC}', '2020-01-01', 5) $$,
   '23514', null, 'one wrong match stops the import');
 select is_empty('select 1 from public.matches union all select 1 from public.clan_tags union all select 1 from public.player_progress',
   'and nothing of it is left');
 
 select lives_ok(
   $$ select public.import_history(
-    jsonb_build_array(pg_temp.played(1, 10), pg_temp.played(2, 20) || '{"user_id": "cccccccc-0000-4000-8000-000000000000"}'),
+    '[]', jsonb_build_array(pg_temp.played(1, 10), pg_temp.played(2, 20) || '{"user_id": "cccccccc-0000-4000-8000-000000000000"}'),
     '[{"role": "Medic", "level": 3, "reached_on": null}]', '{ABC,DEF}', '2020-01-01', null) $$,
   'a member imports their history');
 select results_eq('select match, infantry_kills from public.matches where user_id = auth.uid() order by match', $$ values (1, 10), (2, 20) $$,
   'every match is theirs, whatever the request says');
 
 select lives_ok(
-  $$ select public.import_history(jsonb_build_array(pg_temp.played(1, 99), pg_temp.played(3, 30)),
+  $$ select public.import_history('[]', jsonb_build_array(pg_temp.played(1, 99), pg_temp.played(3, 30)),
     '[{"role": "Medic", "level": 9, "reached_on": null}]', '{ABC}', '2021-01-01', 7.5) $$,
   'a second import is accepted');
 select results_eq('select match, infantry_kills from public.matches order by match', $$ values (1, 10), (2, 20), (3, 30) $$, 'it adds what is new, and overwrites no match');
 select results_eq('select level::int from public.role_levels', array[3], 'nor a role level');
 select results_eq('select started_on, hours_played from public.player_progress', $$ values ('2020-01-01'::date, 7.5) $$, 'and fills in only what was empty');
 
+select lives_ok(
+  $$ select public.import_history('[{"from": 1, "to": 4}]', jsonb_build_array(pg_temp.played(1, 40)), '[]', '{}', null, null) $$,
+  'a match leaves its number to one of the history');
+select results_eq('select match, infantry_kills from public.matches order by match', $$ values (1, 40), (2, 20), (3, 30), (4, 10) $$, 'and is kept under the new one');
+select throws_ok(
+  $$ select public.import_history('[{"from": 1, "to": 2}]', '[]', '[]', '{}', null, null) $$,
+  '23505', null, 'a match cannot take the number of another');
+
 select pg_temp.become('c');
-select throws_ok($$ select public.import_history(jsonb_build_array(pg_temp.played(1, 10)), '[]', '{}', null, null) $$,
+select throws_ok($$ select public.import_history('[]', jsonb_build_array(pg_temp.played(1, 10)), '[]', '{}', null, null) $$,
   '42501', null, 'whoever is not on the allowlist imports nothing');
 reset role;
 set local role anon;
-select throws_ok($$ select public.import_history('[]', '[]', '{}', null, null) $$, '42501', null, 'nor do signed-out visitors');
+select throws_ok($$ select public.import_history('[]', '[]', '[]', '{}', null, null) $$, '42501', null, 'nor do signed-out visitors');
 
 select * from finish();
 rollback;

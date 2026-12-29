@@ -53,7 +53,7 @@ export function inconsistencies(match: Partial<Match>) {
 }
 
 /** Map and result as the screen shows them, without what the player adds: the time of day can differ. */
-function isLike(a: MatchSummary, b: MatchSummary): boolean {
+export function isLike(a: MatchSummary, b: MatchSummary): boolean {
   return a.date === b.date && placeOf(a.map) === placeOf(b.map) && a.result === b.result
     && a.infantryKills === b.infantryKills && a.deaths === b.deaths
 }
