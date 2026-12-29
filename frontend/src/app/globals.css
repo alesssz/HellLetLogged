@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+/* The game's palette: dark olive, its yellow for what matters, a warm red for errors. */
+:root {
+  color-scheme: dark;
+  --background: #151a15;
+  --card: #1f251e;
+  --raised: #2a3229;
+  --border: #343d32;
+  /* Lighter than the other lines: a field must be recognisable by its edge alone. */
+  --input: #6e7969;
+  --foreground: #eee9da;
+  --muted-foreground: #b3b5a4;
+  --primary: #dfd07b;
+  --primary-foreground: #1b1d14;
+  --destructive: #f39a80;
+  --won: #4f97d6;
+  --lost: #dd6547;
+  /* The same two for text, which needs more contrast. */
+  --won-text: #8fc0ec;
+  --lost-text: #f39a80;
+  /* The column every page keeps its content in. */
+  --page: 66rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-won: var(--won);
+  --color-lost: var(--lost);
+  --color-won-text: var(--won-text);
+  --color-lost-text: var(--lost-text);
+  --font-sans: var(--font-text), system-ui, sans-serif;
+  --font-display: var(--font-titles), 'Arial Narrow', sans-serif;
+  --font-logo: var(--font-name), 'Arial Narrow', sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  h1 {
+    font: 800 2.875rem/1 var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}

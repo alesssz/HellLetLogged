@@ -1,0 +1,40 @@
+{
+  "name": "hell-let-logged",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Records and analyses a player's Hell Let Loose matches",
+  "type": "module",
+  "scripts": {
+    "dev": "supabase start && pnpm env:local && pnpm --filter @hell-let-logged/frontend dev",
+    "dev:api": "pnpm --filter @hell-let-logged/backend dev",
+    "build": "pnpm --filter @hell-let-logged/frontend build",
+    "typecheck": "pnpm --recursive run typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "pnpm --recursive run test",
+    "test:db": "supabase test db",
+    "test:api": "pnpm --filter @hell-let-logged/backend test:api",
+    "test:e2e": "pnpm build && pnpm --filter @hell-let-logged/frontend test:e2e",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:empty": "supabase db query \"truncate public.matches, public.role_levels, public.clan_tags, public.player_progress\"",
+    "db:reset": "supabase db reset",
+    "db:types": "node scripts/generate-types.mjs",
+    "env:local": "node scripts/setup-env.mjs",
+    "ocr:measure": "pnpm --filter @hell-let-logged/frontend ocr:measure"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "supabase": "~3.4.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.14.0"
+}

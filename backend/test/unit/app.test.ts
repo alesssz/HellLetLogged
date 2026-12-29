@@ -1,0 +1,264 @@
+import { afterAll, beforeEach, expect, test, vi } from 'vitest'
+import { createApp } from '../../src/app'
+import type { Session } from '../../src/repositories/session'
+import { start } from '../start'
+import { workbook } from '../workbook'
+import { WORKBOOK_TYPE, type Lists, type Match } from '@hell-let-logged/shared'
+import type { History } from '../../src/history'
+import { LISTS } from '../../../shared/test/lists'
+import { match } from '../../../shared/test/match'
+
+const users = {
+  member: { id: 'm', email: 'member@example.test', isMember: true, isAdmin: false },
+  admin: { id: 'a', email: 'admin@example.test', isMember: true, isAdmin: true },
+  outsider: { id: 'o', email: 'outsider@example.test', isMember: false, isAdmin: false },
+}
+
+let emails: string[]
+let added: History[]
+let saved: Match[]
+let lists: Lists
+let broken = false
+
+function connect(token: string): Session {
+  return {
+    access: () => broken ? Promise.reject(new Error('secret detail')) : Promise.resolve(users[token as keyof typeof users] ?? null),
+    profiles: {
+      find: id => Promise.resolve({ id, name: 'Vera', isAdmin: false, sharesMatches: false }),
+      create: () => Promise.resolve(),
+      update: (id, changes) => Promise.resolve({ id, name: 'Vera', isAdmin: false, sharesMatches: false, ...changes }),
+    },
+    allowlist: {
+      list: () => Promise.resolve(emails.map(email => ({ email, createdAt: '2026-01-01T00:00:00Z' }))),
+      add: (email) => {
+        if (emails.includes(email)) return Promise.resolve(false)
+        emails.push(email)
+        return Promise.resolve(true)
+      },
+      remove: (email) => {
+        const found = emails.includes(email)
+        emails = emails.filter(other => other !== email)
+        return Promise.resolve(found)
+      },
+    },
+    lists: {
+      read: () => Promise.resolve(lists),
+      add: (list, { name, kind }) => {
+        lists = { ...lists, [list]: [...lists[list], { name, kind, hidden: false }] }
+        return Promise.resolve()
+      },
+      change: (list, name, changes) => {
+        lists = { ...lists, [list]: lists[list].map(entry => entry.name === name ? { ...entry, ...changes } : entry) }
+        return Promise.resolve()
+      },
+      remove: (list, name) => {
+        const used = saved.some(match => match[list] === name)
+        if (!used) lists = { ...lists, [list]: lists[list].filter(entry => entry.name !== name) }
+        return Promise.resolve(!used)
+      },
+    },
+    matches: {
+      summaries: () => Promise.resolve(saved),
+      onDay: (_user, date) => Promise.resolve(saved.filter(match => match.date === date)),
+      full: (_user, from = 0) => Promise.resolve(saved.filter(({ match }) => match >= from)),
+      find: (_user, number) => Promise.resolve(saved.find(({ match }) => match === number) ?? null),
+      add: (match) => {
+        saved.push(match)
+        return Promise.resolve(true)
+      },
+      replace: (_user, number, match) => {
+        saved = saved.map(other => other.match === number ? match : other)
+        return Promise.resolve(true)
+      },
+      remove: (_user, number) => {
+        const count = saved.length
+        saved = saved.filter(({ match }) => match !== number)
+        return Promise.resolve(saved.length < count)
+      },
+    },
+    history: {
+      read: () => Promise.resolve({ matches: [], roleLevels: [], clanTags: [], startedOn: null, hoursPlayed: null }),
+      add: (history) => {
+        added.push(history)
+        return Promise.resolve()
+      },
+    },
+  }
+}
+
+const api = await start(createApp(connect))
+afterAll(() => api.close())
+beforeEach(() => {
+  emails = ['admin@example.test', 'member@example.test']
+  added = []
+  lists = LISTS
+  saved = [match({ match: 1 }), match({ match: 2, infantryKills: 5 })]
+  broken = false
+})
+
+const PROTECTED = [
+  ['GET', '/me'], ['PATCH', '/me'], ['GET', '/matches'], ['POST', '/matches'],
+  ['GET', '/matches/1'], ['PUT', '/matches/1'], ['DELETE', '/matches/1'],
+  ['POST', '/import/preview'], ['POST', '/import'], ['GET', '/export'], ['GET', '/lists'],
+  ['POST', '/lists/map'], ['PATCH', '/lists/map/Foy%20Day'], ['DELETE', '/lists/map/Foy%20Day'],
+  ['GET', '/allowlist'], ['POST', '/allowlist'], ['DELETE', '/allowlist/x@example.test'],
+] as const
+
+test('health answers without signing in', async () => {
+  expect(await api.call('GET', '/health')).toEqual({ status: 200, body: { status: 'ok' } })
+})
+
+test.each(PROTECTED)('%s %s refuses who is signed out', async (method, path) => {
+  expect(await api.call(method, path)).toMatchObject({ status: 401, body: { error: { code: 'signed_out' } } })
+  expect((await api.call(method, path, { token: 'expired' })).status).toBe(401)
+})
+
+test.each(PROTECTED)('%s %s refuses who is not on the allowlist', async (method, path) => {
+  expect(await api.call(method, path, { token: 'outsider' })).toMatchObject({ status: 403, body: { error: { code: 'not_a_member' } } })
+})
+
+test.each(PROTECTED.slice(-6))('%s %s refuses who is not an administrator', async (method, path) => {
+  expect(await api.call(method, path, { token: 'member' })).toMatchObject({ status: 403, body: { error: { code: 'not_an_administrator' } } })
+})
+
+test('a member reads and changes their profile', async () => {
+  expect(await api.call('GET', '/me', { token: 'member' })).toEqual({
+    status: 200, body: { id: 'm', name: 'Vera', isAdmin: false, sharesMatches: false, email: 'member@example.test' },
+  })
+  expect(await api.call('PATCH', '/me', { token: 'member', body: { sharesMatches: true } })).toMatchObject({ status: 200, body: { sharesMatches: true } })
+})
+
+test('a change that is not allowed is refused before reaching the database', async () => {
+  expect(await api.call('PATCH', '/me', { token: 'member', body: { isAdmin: true } })).toMatchObject({ status: 400, body: { error: { code: 'invalid' } } })
+  expect((await api.call('PATCH', '/me', { token: 'member', raw: '{' })).status).toBe(400)
+  expect((await api.call('PATCH', '/me', { token: 'member' })).status).toBe(400)
+})
+
+test('a match is added, read, changed and deleted', async () => {
+  const token = 'member'
+  const played = match({ match: 3, date: '2026-10-02' })
+  expect(await api.call('POST', '/matches', { token, body: played })).toEqual({ status: 201, body: played })
+  expect(await api.call('GET', '/matches/3', { token })).toEqual({ status: 200, body: played })
+  expect(await api.call('PUT', '/matches/3', { token, body: { ...played, headshots: 11 } })).toMatchObject({ status: 200, body: { headshots: 11 } })
+  expect((await api.call('DELETE', '/matches/3', { token })).status).toBe(204)
+  expect(saved.map(({ match }) => match)).toEqual([1, 2])
+})
+
+test('a match that is not there cannot be read, changed or deleted', async () => {
+  for (const [method, path, body] of [['GET', '/matches/9'], ['PUT', '/matches/9', match({ match: 9 })], ['DELETE', '/matches/9'], ['GET', '/export?from=9']] as const) {
+    expect(await api.call(method, path, { token: 'member', body })).toMatchObject({ status: 404, body: { error: { code: 'not_found' } } })
+  }
+  expect((await api.call('GET', '/matches/x', { token: 'member' })).status).toBe(400)
+})
+
+test('a match with errors is refused, confirmed or not', async () => {
+  for (const changes of [{ deaths: -1 }, { map: 'Atlantis' }, { result: '0--5' }, { won: 1 }]) {
+    const request = { token: 'member', body: { ...match({ match: 3 }), ...changes } }
+    expect(await api.call('POST', '/matches?confirmed=true', request)).toMatchObject({ status: 400, body: { error: { code: 'invalid' } } })
+    expect((await api.call('PUT', '/matches/1?confirmed=true', request)).status).toBe(400)
+  }
+  expect(saved).toHaveLength(2)
+})
+
+test('a match with warnings is saved only once confirmed', async () => {
+  const request = { token: 'member', body: match({ match: 3, headshots: 61 }) }
+  const { status, body } = await api.call('POST', '/matches', request)
+  expect({ status, body }).toEqual({ status: 409, body: { error: {
+    code: 'unconfirmed', message: 'More headshots than infantry kills. It looks like match 1, already recorded',
+  } } })
+  expect(saved).toHaveLength(2)
+  expect((await api.call('POST', '/matches?confirmed=true', request)).status).toBe(201)
+})
+
+test('a changed match is not a duplicate of itself', async () => {
+  expect((await api.call('PUT', '/matches/1', { token: 'member', body: match({ match: 1, role: 'Officer' }) })).status).toBe(200)
+  expect((await api.call('PUT', '/matches/2', { token: 'member', body: match({ match: 2 }) })).status).toBe(409)
+})
+
+test('a preview saves nothing, and an import what the preview said', async () => {
+  const request = { token: 'member', raw: await workbook([{}, { Deaths: null }]), type: WORKBOOK_TYPE }
+  const report = { added: 1, refused: [{ where: 'Match 2' }] }
+  expect(await api.call('POST', '/import/preview', request)).toMatchObject({ status: 200, body: report })
+  expect(added).toEqual([])
+  expect(await api.call('POST', '/import', request)).toMatchObject({ status: 200, body: report })
+  expect(added).toMatchObject([{ matches: [{ match: 1 }] }])
+})
+
+test('an import that is not a workbook is refused, and saves nothing', async () => {
+  for (const request of [{ raw: 'x', type: WORKBOOK_TYPE }, { body: {} }, {}]) {
+    expect(await api.call('POST', '/import', { token: 'member', ...request })).toMatchObject({ status: 400, body: { error: { code: 'invalid' } } })
+  }
+  expect((await api.call('POST', '/import?keepDates=x', { token: 'member', raw: await workbook([{}]), type: WORKBOOK_TYPE })).status).toBe(400)
+  expect(added).toEqual([])
+})
+
+test('the administrator manages the allowlist', async () => {
+  expect((await api.call('POST', '/allowlist', { token: 'admin', body: { email: 'New@Example.test' } })).status).toBe(201)
+  expect(emails).toContain('new@example.test')
+  expect(await api.call('POST', '/allowlist', { token: 'admin', body: { email: 'new@example.test' } })).toMatchObject({ status: 409, body: { error: { code: 'already_allowed' } } })
+  expect((await api.call('DELETE', '/allowlist/new%40example.test', { token: 'admin' })).status).toBe(204)
+  expect((await api.call('DELETE', '/allowlist/new%40example.test', { token: 'admin' })).status).toBe(404)
+})
+
+test('the administrator cannot lock themselves out', async () => {
+  expect(await api.call('DELETE', '/allowlist/ADMIN%40example.test', { token: 'admin' })).toMatchObject({ status: 409, body: { error: { code: 'own_email' } } })
+  expect(emails).toContain('admin@example.test')
+})
+
+test('a new entry of a list is at once good for a match', async () => {
+  const request = { token: 'member', body: match({ match: 3, date: '2026-10-02', map: 'Berlin Day' }) }
+  expect((await api.call('POST', '/matches', request)).status).toBe(400)
+  expect(await api.call('POST', '/lists/map', { token: 'admin', body: { name: ' Berlin Day', kind: 'ruins' } })).toEqual({ status: 201, body: { name: 'Berlin Day', kind: 'ruins', hidden: false } })
+  expect((await api.call('POST', '/matches', request)).status).toBe(201)
+})
+
+test('the lists are read by every member, in alphabetical order', async () => {
+  await api.call('POST', '/lists/party', { token: 'admin', body: { name: 'Italy', kind: 'Axis' } })
+  const { status, body } = await api.call('GET', '/lists', { token: 'member' })
+  expect(status).toBe(200)
+  expect((body as Lists).party.map(({ name }) => name)).toEqual(['Germany', 'Italy', 'URSS', 'USA'])
+})
+
+test('a name already in a list is refused, however it is written', async () => {
+  const refused = { status: 409, body: { error: { code: 'already_listed' } } }
+  expect(await api.call('POST', '/lists/role', { token: 'admin', body: { name: 'anti tank', kind: 'Infantry' } })).toMatchObject(refused)
+  expect(await api.call('PATCH', '/lists/role/Medic', { token: 'admin', body: { name: 'SNIPER' } })).toMatchObject(refused)
+  expect(lists).toEqual(LISTS)
+})
+
+test('an entry is renamed, hidden and deleted', async () => {
+  const token = 'admin'
+  expect(await api.call('PATCH', '/lists/role/Anti-Tank', { token, body: { name: 'Anti Tank' } })).toEqual({ status: 200, body: { name: 'Anti Tank', kind: 'Infantry', hidden: false } })
+  expect(await api.call('PATCH', '/lists/role/Anti%20Tank', { token, body: { hidden: true } })).toMatchObject({ status: 200, body: { hidden: true } })
+  expect((await api.call('DELETE', '/lists/role/Anti%20Tank', { token })).status).toBe(204)
+  expect(lists.role.map(({ name }) => name)).not.toContain('Anti Tank')
+})
+
+test('an entry that a match has cannot be deleted', async () => {
+  const { role } = match({})
+  expect(await api.call('DELETE', `/lists/role/${role}`, { token: 'admin' })).toMatchObject({ status: 409, body: { error: { code: 'in_use' } } })
+  expect(lists).toEqual(LISTS)
+})
+
+test('what is not in the lists cannot be changed, nor a list that does not exist', async () => {
+  const token = 'admin'
+  expect((await api.call('PATCH', '/lists/map/Atlantis', { token, body: { hidden: true } })).status).toBe(404)
+  expect((await api.call('DELETE', '/lists/map/Atlantis', { token })).status).toBe(404)
+  expect((await api.call('POST', '/lists/server', { token, body: { name: 'X', kind: 'ruins' } })).status).toBe(400)
+  expect((await api.call('POST', '/lists/map', { token, body: { name: 'Berlin Day', kind: 'Axis' } })).status).toBe(400)
+  expect((await api.call('PATCH', '/lists/map/Foy%20Day', { token, body: {} })).status).toBe(400)
+})
+
+test('an unknown address is not found', async () => {
+  expect(await api.call('GET', '/nothing', { token: 'member' })).toMatchObject({ status: 404, body: { error: { code: 'not_found' } } })
+})
+
+test('an unexpected error is logged, and says nothing of its cause', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  broken = true
+  const { status, body } = await api.call('GET', '/me', { token: 'member' })
+  expect(status).toBe(500)
+  expect(JSON.stringify(body)).not.toContain('secret detail')
+  expect(log).toHaveBeenCalledOnce()
+  log.mockRestore()
+})

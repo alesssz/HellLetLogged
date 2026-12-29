@@ -1,0 +1,26 @@
+# Private notes and personal instructions for Claude Code
+*.local.md
+
+# The player's data: workbooks and screenshots name other players
+*.xlsx
+private/
+
+# Environment variables hold secrets; a committed .env.example documents them
+.env
+.env.*
+!.env.example
+
+node_modules
+.DS_Store
+
+# Next.js and test output
+.next
+next-env.d.ts
+frontend/public/ocr
+*.tsbuildinfo
+test-results
+playwright-report
+
+# Supabase CLI
+supabase/.temp
+supabase/.branches

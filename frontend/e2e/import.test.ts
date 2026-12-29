@@ -1,0 +1,193 @@
+import { MAX_WORKBOOK_BYTES } from '@hell-let-logged/shared'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { emptyTester } from '../../backend/test/local'
+import { day, workbook, type Row } from '../../backend/test/workbook'
+import { choose, pick, signIn } from './app'
+
+test.beforeAll(emptyTester)
+test.afterAll(emptyTester)
+test.describe.configure({ mode: 'serial' })
+
+const choosing = (page: Page, buffer: Buffer) => page.getByLabel('Choose a workbook').setInputFiles({ name: 'matches.xlsx', mimeType: '', buffer })
+
+const ROWS: Row[] = [
+  ...['2026-09-26', '2026-09-27', '2026-09-28', '2026-05-10'].map(date => ({ Date: day(date) })),
+  { Date: day('2026-10-06'), Role: 'Spotter' },
+  { 'Date': day('2026-10-06'), 'Map': 'Foy Night', 'Role': 'Sniper', 'Infantry Kills': 30, 'Result': '0--5', 'Server': 'Iron Orchard #1' },
+  { Date: day('2026-10-07'), Deaths: null },
+]
+
+test('a date can be kept as written, and a file dropped on the page', async ({ page }) => {
+  await signIn(page, 'tester')
+  await choose(page, 'Import')
+  const file = [...await workbook(['2026-10-07', '2026-10-08', '2026-09-10', '2026-10-10'].map(date => ({ Date: day(date) })))]
+  const dataTransfer = await page.evaluateHandle((bytes) => {
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([new Uint8Array(bytes)], 'matches.xlsx'))
+    return transfer
+  }, file)
+  await page.getByRole('heading', { name: 'Bring your matches in' }).dispatchEvent('drop', { dataTransfer })
+  await page.getByRole('radio', { name: '10 September 2026' }).check()
+  await page.getByRole('button', { name: 'Import 4 matches' }).click()
+  await expect(page.getByRole('status')).toContainText('4 matches imported, from 10 September 2026 to 10 October 2026')
+  await emptyTester()
+})
+
+test('the history is previewed, imported and listed', async ({ page }) => {
+  await signIn(page, 'tester')
+  await page.getByRole('link', { name: 'Import from Excel' }).click()
+  await choosing(page, await workbook(ROWS, { beside: true }))
+
+  await expect(page.getByRole('heading', { name: '6 new matches' })).toBeVisible()
+  await expect(page.getByText('From 26 September 2026 to 6 October 2026, with 2 role levels')).toBeVisible()
+  await page.getByText('1 value corrected').click()
+  await expect(page.getByText('Result was “0--5”, now “0-5”')).toBeVisible()
+  await page.getByText('1 match left out').click()
+  await expect(page.getByText('Deaths is missing')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'When did you play match 4?' }).getByRole('radio', { name: '5 October 2026' })).toBeChecked()
+  await page.getByRole('button', { name: 'Import 6 matches' }).click()
+  await expect(page.getByRole('status')).toContainText('6 matches imported')
+
+  await page.getByRole('link', { name: 'See your matches' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(6)
+  await expect(page.getByRole('listitem').first()).toContainText('Foy Night')
+  await expect(page.getByText('Monday 5 October 2026')).toBeVisible()
+})
+
+test('the same file again adds nothing', async ({ page }) => {
+  await signIn(page, 'tester')
+  await choose(page, 'Import')
+  await choosing(page, await workbook(ROWS, { beside: true }))
+  await expect(page.getByText('Nothing new here')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Import' })).toHaveCount(0)
+})
+
+test('every page shares one column on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 })
+  const left = async (title: string) => (await page.getByRole('heading', { name: title }).boundingBox())?.x
+  await signIn(page, 'tester')
+  await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
+  const column = await left('Your matches')
+  for (const [path, title] of [['/import', 'Bring your matches in'], ['/lists', 'Maps'], ['/allowlist', 'Allowlist']] as const) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+    expect(await left(title)).toBe(column)
+  }
+})
+
+const filters = (page: Page) => page.getByRole('complementary', { name: 'Filters' })
+
+test('matches are searched, filtered and sorted', async ({ page }) => {
+  await signIn(page, 'tester')
+  const matches = page.getByRole('listitem')
+  await expect(filters(page).getByRole('button', { expanded: true })).toHaveCount(0)
+  const top = async (part: Locator) => (await part.boundingBox())?.y
+  expect(await top(filters(page))).toBe(await top(page.getByRole('searchbox', { name: 'Search' })))
+  await page.getByRole('searchbox', { name: 'Search' }).fill('orchard')
+  await expect(matches).toHaveCount(1)
+  await page.getByRole('searchbox', { name: 'Search' }).fill('')
+  await filters(page).getByRole('button', { name: 'Role Any' }).click()
+  await filters(page).getByRole('button', { name: 'Medic 4' }).click()
+  await expect(matches).toHaveCount(4)
+  await filters(page).getByRole('button', { name: 'Sniper 1' }).click()
+  await expect(matches).toHaveCount(5)
+  await expect(filters(page).getByRole('button', { name: 'Role Medic +1' })).toBeVisible()
+  await filters(page).getByRole('button', { name: 'Sniper 1' }).click()
+  await filters(page).getByRole('button', { name: 'Map Any' }).click()
+  await expect(filters(page).getByRole('button', { name: 'Foy 0' })).toBeDisabled()
+  await filters(page).getByRole('button', { name: 'Clear role' }).click()
+  await filters(page).getByRole('button', { name: 'Foy 1' }).click()
+  await expect(matches).toHaveCount(1)
+  await filters(page).getByRole('button', { name: 'Clear filters' }).click()
+  await pick(page, 'Sort', 'Oldest first')
+  await expect(matches.last()).toContainText('Foy Night')
+})
+
+test('a category, a year and a server are chosen', async ({ page }) => {
+  await signIn(page, 'tester')
+  const matches = page.getByRole('listitem')
+  await filters(page).getByRole('button', { name: 'Role Any' }).click()
+  const recon = filters(page).getByRole('region', { name: 'Recon' })
+  await recon.getByRole('button', { name: 'All' }).click()
+  await expect(matches).toHaveCount(2)
+  await recon.getByRole('button', { name: 'None' }).click()
+  await expect(matches).toHaveCount(6)
+
+  await filters(page).getByRole('button', { name: 'Period Any' }).click()
+  await filters(page).getByRole('button', { name: '6 2026' }).click()
+  await expect(filters(page).getByRole('button', { name: 'Period 2026' })).toBeVisible()
+  await expect(matches).toHaveCount(6)
+
+  await filters(page).getByRole('button', { name: 'Server Any' }).click()
+  const server = filters(page).getByRole('searchbox', { name: 'Find a server' })
+  await server.fill('nowhere')
+  await expect(filters(page).getByText('No server with that name.')).toBeVisible()
+  await server.fill('orchard')
+  await filters(page).getByRole('button', { name: 'Iron Orchard #1 1' }).click()
+  await expect(matches).toHaveCount(1)
+})
+
+test('the filters are still there after opening a match', async ({ page }) => {
+  await signIn(page, 'tester')
+  const matches = page.getByRole('listitem')
+  await filters(page).getByRole('button', { name: 'Map Any' }).click()
+  await filters(page).getByRole('button', { name: 'Foy 1' }).click()
+  await expect(page.getByText('1 match, 0% won')).toBeVisible()
+  await matches.getByRole('link').click()
+  await expect(page.getByText('Match 6,')).toBeVisible()
+  await page.goBack()
+  await expect(filters(page).getByRole('button', { name: 'Map Foy' })).toBeVisible()
+  await expect(matches).toHaveCount(1)
+  await matches.getByRole('link').click()
+  await page.getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('textbox', { name: 'Note' }).fill('A long night')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await page.getByRole('button', { name: 'Save anyway' }).click()
+  await expect(page.getByText('Saved')).toBeVisible()
+  await page.getByRole('link', { name: 'Your matches' }).click()
+  await expect(matches).toHaveCount(1)
+})
+
+test('on a phone the filters open over the matches', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await signIn(page, 'tester')
+  await expect(filters(page)).toBeHidden()
+  await page.getByRole('button', { name: 'Filters' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Filters' })
+  await sheet.getByRole('button', { name: 'Map Any' }).click()
+  await sheet.getByRole('button', { name: 'Foy 1' }).click()
+  await sheet.getByRole('button', { name: 'See 1 match' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Remove Foy' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(6)
+})
+
+test('names that are not in the lists come first, and their matches stay out', async ({ page }) => {
+  await signIn(page, 'tester')
+  await choose(page, 'Import')
+  await choosing(page, await workbook([{ Match: 101, Map: 'Atlantis Day' }, { Match: 102, Map: 'Atlantis Day' }, { Match: 103 }]))
+  await expect(page.getByRole('heading', { name: '1 name not in the lists' })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Atlantis Day' }).first()).toContainText('2 matches')
+  await expect(page.getByRole('button', { name: 'Import 1 match' })).toBeVisible()
+})
+
+test('a file that cannot be imported is explained', async ({ page }) => {
+  await signIn(page, 'tester')
+  await choose(page, 'Import')
+  await choosing(page, Buffer.from('x'))
+  await expect(page.getByRole('alert').filter({ hasText: 'not an Excel workbook' })).toBeVisible()
+  await choosing(page, Buffer.alloc(MAX_WORKBOOK_BYTES + 1))
+  await expect(page.getByRole('alert').filter({ hasText: 'larger than' })).toBeVisible()
+})
+
+test('matches and import fit a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  await signIn(page, 'tester')
+  await expect(page.getByRole('listitem').first()).toBeVisible()
+  expect(await overflow()).toBe(0)
+  await choose(page, 'Import')
+  await choosing(page, await workbook([...ROWS.slice(0, 5), { Date: day('2026-01-01') }]))
+  await expect(page.getByText('Nothing new here')).toBeVisible()
+  expect(await overflow()).toBe(0)
+})

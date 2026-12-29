@@ -1,0 +1,347 @@
+# Design
+
+What Hell Let Logged does, how it is built, and why.
+
+The name refers to Hell Let Loose. The app is unofficial and says so wherever it is public.
+
+## Goal
+
+Record a Hell Let Loose match much faster than in the Excel workbook the app replaces, without losing the history or the analyses.
+
+In the workbook each match takes 68 values entered by hand. The app reads most of them from a screenshot, and leaves the player a few fields and the confirmation.
+
+### Constraints
+
+- **Zero cost:** free plans and free libraries only.
+- **No AI:** screenshots are read with a free OCR library.
+- **One project:** one command to start it, one deployment, one address.
+- **Several users:** data is separated by user from the start.
+
+### Out of the first version
+
+AI, a phone app, the other players of the scoreboard.
+
+## Data of a match
+
+A match has 74 fields, the columns of the workbook's `Database` table:
+
+| Fields | Source | Which |
+|---|---|---|
+| 54 | Personal Stats screen | From `Infantry Kills` to `Deploys at Half-Track`, in the order of the screen |
+| 5 | The screen's header, in part | `Server`, `Result`, `Map`, `Type`, `Party` |
+| 5 | Scoreboard | `Kill Score`, `Attack Score`, `Defence Score`, `Support Score`, `Squad Score` |
+| 2 | Experience screen | `Level`, `Role` |
+| 2 | Suggested by the app | `Match`, `Date` |
+| 6 | Calculated | `Category`, `Total Score`, `Won`, `Lost`, `Efficiency`, `Mach Time` |
+
+Calculated fields are not stored: they always follow from the others.
+
+The header does not show the time of day of the map or who attacks in Offensive. Of the party it shows only the side.
+
+### Lists
+
+Map, type, party and role come from lists kept in the database, the same for every player. Besides its name, each entry has what the app needs to know about it:
+
+| List | Kind of entry | Used for |
+|---|---|---|
+| Maps, one for each time of day | Landscape | The picture of the map |
+| Types | Mode: Warfare, Offensive or Skirmish | Recognising the type in a screenshot |
+| Parties | Side: Allies or Axis | Recognising the party in a screenshot |
+| Roles | Category | Filters, and the `Category` column |
+
+Every player sees them in the app, and the administrator edits them:
+
+- **A new entry** can be used at once: in the form, by the import, and by the screenshot reader.
+- **A new name** also reaches the matches already recorded, of every player. In the workbook it has to be changed by hand.
+- **An entry in use cannot be deleted**, only hidden: it is no longer offered, and the matches keep it.
+- **Nothing enters the lists on its own:** a name that is not there may be a typo, so the import and the form report it.
+
+### Data beside the matches
+
+The workbook also holds a few values typed by hand that no match contains. Each user keeps their own, and edits them in the app:
+
+| Data | Used by |
+|---|---|
+| Level of each role, from 1 to 10, and the date it was reached | Progress |
+| Date the player started the game, and hours played | Progress, Overview |
+| Clan tags to follow | Opponents |
+
+## Recording a match
+
+The player is on a PC, takes three screenshots after each match, of Personal Stats, scoreboard and experience, and records them all at the end of the session.
+
+1. They drop the session's screenshots into the app, all together or a few at a time, in any order.
+2. The app reads them in the browser. The images are never uploaded or stored.
+3. For each match, its screenshots appear beside the filled-in fields, with doubtful values highlighted.
+4. They choose the time of day and, in Offensive, the attacking side, and complete what could not be read.
+5. They review the whole match at a glance, save it, and move on to the next one.
+
+Beside the form, the screenshot that shows the field being filled in opens by itself, enlarged there. The form asks first for the doubtful values, then for what the screens do not show; the values read clearly are at the end, closed.
+
+**The review** comes before saving a new match, entered by hand too. It shows every value in the order of the game's screen, and points out the doubtful ones not looked at yet and those the checks warn about. Pointing at a value opens the screenshot there; clicking it goes back to its field.
+
+**A match is a Personal Stats screenshot.** The scoreboard and the experience go with the one on the same map, with the same score, the nearest in time. Until they are added the form says which one is missing, and their fields can be entered by hand. Any other image stays beside every match of the session, the nearest in time first, to copy from. If no Personal Stats are recognised, the same form is filled in by hand beside the images. It also works without a screenshot.
+
+Only the matches saved outlast the session: the others are lost when the page is closed.
+
+### The page of a match
+
+A match opens on its own page: the landscape of its map as a cover, five large figures, then every value in the order of the game's screen. The matches before and after it are one click away.
+
+**Edit** turns the values into fields where they are, and so does clicking one, which starts from it. Cover and figures follow what is typed, the fields changed are outlined, and nothing is saved until the player says so. Deleting is there too, and asks first.
+
+### Suggested values
+
+- **Date:** from the screenshot's file, editable.
+- **Level:** from the experience, or the last one recorded.
+- **Role:** the first on the experience screen, which is the one played the most. The others come next in the menu.
+- **Server:** servers change what follows their name, so one already played on keeps the name it has in the app.
+- **Match number:** the next one, counted per user.
+- **Result:** as on the screen, which always has the player's side and its score on the left.
+- **Party:** the one of the side on the left, when that side has only one. Otherwise the one most played with on the same map, as each front has its own.
+
+### Calculated values
+
+What follows from other values is never typed. It is shown among the fields without a box, and changes with them:
+
+- **accuracy**, shots hit / shots fired;
+- **the game's K/D**, (infantry kills + kills in vehicle) / deaths, where no deaths count as one;
+- **total score** and **match time**.
+
+The first two are on the screen as well. There they are a check: when they differ from the calculated ones, a value next to them was misread, and the form and the review say what the screen shows. They are stored, unlike the other calculated fields, because in the workbook they can differ or be the only ones left: a match imported from it keeps its own until the values they come from change.
+
+### Checks
+
+**Errors** block saving:
+
+- negative or non-numeric values;
+- a party, role, map or type outside its list;
+- a malformed result.
+
+**Warnings** only ask for confirmation:
+
+- more shots hit than fired, or more headshots than kills;
+- accuracy different from shots hit / shots fired;
+- K/D different from the game's formula: (infantry kills + kills in vehicle) / deaths, where no deaths count as one;
+- inconsistent lives: shortest ≤ average ≤ longest;
+- a possible duplicate: a recorded match with the same day, place, result, kills and deaths.
+
+Form and backend run the same rules. The form shows the errors. The review shows the warnings, or the form itself when a saved match is edited. The backend refuses a match with errors, and saves one with warnings only once the player confirms. A rule that needs a missing value does not apply.
+
+## Reading screenshots
+
+Tesseract.js reads the image in the browser. The app serves its files itself, so nothing is asked of other sites. The screen has a fixed layout, so each field is cropped and read on its own, in proportion to the resolution.
+
+- **The grid of values identifies the screen.** Its rows can be a few pixels higher or lower, all together, so it is located first.
+- **The scoreboard** is known by the player's row, the only one lit up, and the squad by the darker header above it: no nickname is read. Scrolled away from the player, it is refused.
+- **The experience** is known by its title.
+- **Any other image is refused**, such as a photo of a monitor or a format other than 16:9.
+- **Each value is read several times**, from differently prepared images, and the most frequent reading wins. No single preparation reads every value, but they rarely make the same mistake.
+- **A value is doubtful** when the attempts disagree, when its characters are not as many as those counted in the image, or when it contradicts the others: K/D and accuracy must follow from the values the game calculates them from, and the player's four scores must add up to what their roles earned.
+- **A value that cannot be read stays empty**, never zero. Only a missing nemesis or victim is not doubtful: the screen shows none when nobody killed the player, or the player nobody.
+- **From the header** come the score, the player's side, the server, the mode and the name of the map. Time of day and attacking side are left to the player. Map and mode are looked up in the lists, a misread letter allowed; when one is not there, the form says what the screen shows.
+
+**Target: at least 98% of numeric values read correctly**, measured on the player's own screenshots. Below it, work stops until the approach is decided again. Manual entry remains available either way.
+
+Nicknames and server names with symbols or non-Latin letters are the hardest to read: they do not count towards the target and are corrected by hand.
+
+## Import and export
+
+The app and the workbook are used side by side for a while. New matches are entered **only in the app**, which prepares the rows to paste into the workbook.
+
+- **Repeatable import:** matches are recognised by number. Missing ones are added, differences are reported, nothing is overwritten on its own.
+- **Data beside the matches:** imported with the same rules. Missing values are added, differences are reported.
+- **Preview:** before saving, it shows how many matches will be added and the period they cover. Only a doubtful date asks for an answer. Names that are not in the lists come next, each with how many matches it keeps out; rows with problems, differences and corrections are listed below, closed.
+- **All or nothing:** an import that fails halfway leaves nothing behind.
+- **The file is not kept:** the backend reads it for the preview, and again to import it.
+- **Export:** an Excel file with the same 74 columns in the same order, for every match or from a given one on. The calculated columns hold values, not formulas. The file can also be imported again, notes included.
+- **Where to start from:** the browser remembers the last match exported, or found in an imported workbook, and proposes the next one. On another device the player writes the number.
+
+### Irregular history
+
+| Case | Handling |
+|---|---|
+| Fields not recorded in older matches | Left empty, never zero, and out of averages |
+| K/D different from kills / deaths | The original is kept beside the calculated one |
+| Date out of sequence | Reported. If swapping day and month puts it in order, that date is proposed, and the player can keep the written one |
+| Malformed result with an obvious reading (`0--5`) | Corrected, and reported |
+| Map, type, party or role written differently from the lists (`warfare`) | Written as in the lists, and reported |
+| Map, type, party or role that is not in the lists | The match is left out until the name is corrected or added |
+| Impossible values, such as hits without shots | Imported as written, and reported |
+| Row without a value every match needs, or with an unreadable one | Left out, and reported |
+| Cell comments listing the player's deaths | Imported as the match's note |
+
+## Analyses
+
+Every analysis in the workbook has a place in the app. Sheets that show the same figures with different filters become one section. In the order they are built:
+
+| Section | Shows | Workbook sheets |
+|---|---|---|
+| **Matches** | The list, with search and filters | `HLL Database` |
+| **Match page** | Every value of a match, beside the player's own average for the same map, type, role and party, stating how many matches it covers | `Match Analysis`, `Summary` for one match |
+| **Overview** | Totals, averages and wins, by month and by party, and pace of play | `Activity Overview`, `Summary` with its filters, the counts in `Stat & Records` |
+| **Roles** | Totals and averages of each role | `Activity Overview`, the counts in `Stat & Records` |
+| **Maps** | Totals and averages of each map, its times of day together or apart | `Map Overview` |
+| **Trends** | Results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match; each role's latest month against its past average | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
+| **Records** | Best values ever, each with the one it beat, and a notice when a new match beats one | `Stat & Records` |
+| **Kill distance** | Longest kills and headshots by role, party and map, and how they spread over distance | `Rankings of Kill Distance` |
+| **To improve** | Pairs of map and role with a K/D of 1 or less, stating how many matches each covers | `Improvement Plan` |
+| **Opponents** | Nemeses and victims, by nickname and by clan | `Victim-Nemesis Pivot`, `Victim-Nemesis Analysis` |
+| **Servers** | Matches played on each server, and their share | `Presence on Servers` |
+| **Progress** | Level of each role, and the days it took to reach it | `Roles Ach` |
+
+The last sheet, `Tabs`, holds the lists of maps, types, roles and parties, which the administrator keeps in the app.
+
+Matches, Overview, Roles, Maps and Trends share the same filters, each with any number of choices:
+
+- **Period:** a year, or the last 30 days, 90 days or 12 months.
+- **Map:** the place and the time of day, chosen apart.
+- **Role:** single roles, or a whole category at once.
+- **Party, type and server.**
+
+Each choice shows how many matches it would leave, given the other filters.
+
+### Rules of calculation
+
+The workbook does not always calculate the same figure in the same way. The app does:
+
+- **Kills are infantry kills**, in K/D and in kills per match. Vehicles destroyed are shown on their own.
+- **The game's own K/D is only a check on what was read.** It adds the kills in vehicle to infantry kills that appear to include them already, so it is higher in armor roles. The app keeps it, but does not use it in the analyses.
+- **Efficiency** is the exception, as in the workbook: (infantry kills + vehicles destroyed) / shots fired.
+- **The ratios of a group of matches come from its totals:** its K/D is total kills / total deaths, not the average of each match's K/D. A match counts only if it has both values.
+
+Some figures therefore differ from the workbook's, where a sheet adds vehicles to the kills or averages the ratios of single matches.
+
+### Clans
+
+A nickname belongs to a clan when it contains the clan's tag, in upper or lower case. A short tag can also match unrelated nicknames, so each clan lists the nicknames it matched.
+
+## Interface
+
+Dark, in the colours of the game. Landscapes drawn for the app stand for the maps: no image comes from the game.
+
+### Menu
+
+| Entry | Sections |
+|---|---|
+| Matches | Matches, each opening its page |
+| Stats | Overview, Trends, To improve, Progress |
+| Roles and maps | Roles, Maps, Servers, Lists |
+| Records | Best values, Kill distance |
+| Opponents | Opponents |
+| Account, under the player's initial | Members, Import, Export, Profile, Allowlist, Sign out |
+
+- **On a PC** the entries are in a bar at the top, those with several sections as drop-down menus, beside a button to add matches. A bar rather than a side menu: the entries are few, and tables need the width.
+- **On a phone** the same five entries are at the bottom of the screen.
+- **The sections of an entry are also tabs** at the top of each of its pages, so the others stay in sight.
+- **A section enters the menu once it exists.** The menu never leads to an empty page. An entry with one section opens it directly: today Roles and maps opens Lists.
+
+### Colours
+
+| Colour | For |
+|---|---|
+| `#151a15`, `#1f251e`, `#2a3229` | Page, cards, and what is raised above them |
+| `#eee9da`, `#b3b5a4` | Text, and secondary text |
+| `#dfd07b` | Main action, current page, records, charts with one series |
+| `#4f97d6`, `#dd6547` | Won and lost, better and worse: also distinct to the colour-blind |
+| `#f39a80` | Errors |
+
+Won and lost are always written as well: colour alone never carries the meaning. Yellow and red are never side by side in a chart.
+
+### Type and drawings
+
+- **Sofia Sans** for text, **Sofia Sans Extra Condensed** for titles and large figures, **Saira Stencil** for the logo alone. The app serves them itself: the browser asks nothing of Google.
+- **A landscape for each kind of terrain**, at each time of day. They are covers for matches and maps, and fill the pages with one thing to do: signing in, importing, a list still empty.
+- **The result of a match** is also drawn as its five sectors, won and lost.
+
+### Pages
+
+- Every page keeps its content in the same centred column, aligned to the left. Landscapes fill the whole width, a form beside a screenshot takes more of it, to keep the image readable, and a side panel stays on its left, below the title.
+- **The side panel** holds what chooses the content of the page: the filters of the matches, the four lists of Roles and maps. On a phone the filters open from the bottom of the screen, and the lists are tabs below the title.
+- **A page starts with its title**, and a line that explains it when it needs one. Matches, list entries and people are rows of the same kind: picture, name, detail, and on the right a result or an action.
+- A page opens with what matters most, large. Details come below, or on demand.
+- The matches are loaded once, then searched, filtered and sorted in the browser. The list shows a few at a time. Search, filters and order stay as they are when the player opens a match and comes back.
+- Filters are sections, all closed at first, that open one at a time. Each closed one names what is chosen in it.
+- **Drop-down menus and the calendar of a date** are the app's own, never the browser's, and work with the keyboard too.
+- Wide tables split their columns into groups, shown one at a time.
+- A missing value is a dash, and the page says why.
+
+## Accounts and permissions
+
+- Sign-in with **Google** only: no passwords to manage, no emails to send, and Google vouches for the address, which the allowlist relies on.
+- Only people whose email is on the allowlist can enter. The administrator manages it, as well as the lists. Removing an email takes effect at the next request, and keeps that person's matches.
+- The administrator is appointed in the database: the app cannot grant the role.
+- Matches are **private**. Each user can make theirs visible, read-only, to the other members. The same choice covers the data beside the matches.
+
+## Architecture
+
+```
+HellLetLogged/
+├── frontend/   Next.js: the interface only
+├── backend/    Express: routes, controllers, services, repositories, middleware
+├── shared/     match fields and the checks both sides run
+├── supabase/   database migrations, permission tests, local test users
+└── docs/
+```
+
+| Part | Technology |
+|---|---|
+| Interface | Next.js, Tailwind, shadcn/ui, Recharts |
+| Backend | Express |
+| Database and sign-in | Supabase (Postgres and Auth) |
+| OCR | Tesseract.js, in the browser |
+| Hosting | Vercel |
+
+Everything is in TypeScript, in one pnpm workspace.
+
+- **The frontend never queries the database.** It uses Supabase only to sign in, and the API for everything else.
+- **The backend does not depend on Next.js:** it starts and is tested on its own.
+- **The fields of a match are defined once**, in `shared/`, for the form, the API, the import and the export.
+- **Permissions are checked twice:** by the backend, and by the database's Row Level Security. The backend acts as the signed-in user and never uses the service key.
+- **Session and allowlist are checked at every request**, by both. Only the health endpoint answers without them.
+
+### One deployment
+
+Express stays in `backend/`. A single file in `frontend/` hands it the requests under `/api`, so Vercel deploys one project with the site and the API on the same address.
+
+On Vercel the backend runs per request and is not always on. That fits: the OCR runs in the browser, and no feature needs a permanent process.
+
+### Limits of the free plans
+
+| Service | Limit | Consequence |
+|---|---|---|
+| Supabase | 2 active projects per person | The app has a project of its own, and takes one of the two |
+| Supabase | 500 MB of database per project | Ample for many thousands of matches |
+| Supabase | Paused after a week without activity | A daily scheduled request keeps it active |
+| Vercel | 4.5 MB per request | A larger workbook is refused, with an explanation |
+| Vercel | 5 minutes per function | The import must stay well below |
+| Vercel | Scheduled jobs once a day at most | Enough for the daily request |
+
+The Supabase project belongs to an organization of its own, as traffic and file storage are counted per organization.
+
+### Local development
+
+One command starts the local Supabase, in Docker, and the app. The ports are not the default ones, to run beside other projects:
+
+| Port | Serves |
+|---|---|
+| 3300 | The app, site and API |
+| 3301 | The backend on its own |
+| 3302 | The production build, for the browser tests |
+| 55321, 55322, 55323 | Supabase: API, database, Studio |
+
+Locally the sign-in page asks for email and password, for the test users: an administrator, a member, and someone not on the allowlist. A fourth belongs to the automatic tests, which delete all of its data. That form is off unless a setting turns it on.
+
+## The first version is ready when
+
+- the whole workbook is imported, data beside the matches included, and its totals match apart from the corrections listed above;
+- importing the same file again adds nothing;
+- a user can neither read nor change another user's private matches;
+- a match can be recorded from start to finish, both from a screenshot and by hand;
+- exported rows paste correctly into a copy of the workbook;
+- every sheet of the workbook has its place in the app.
+
+## Before opening the app to others
+
+- Check the terms of Vercel's free plan on commercial use.
+- Check that the name is available, and that the app clearly says it is unofficial.

@@ -1,0 +1,2 @@
+# With the line endings of Windows, the hook and the Makefile would not run.
+* text=auto eol=lf

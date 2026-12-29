@@ -1,0 +1,50 @@
+# Local stack only: the online project is configured in Supabase's dashboard.
+project_id = "hell-let-logged"
+
+# Ports are away from the defaults, to run beside other projects.
+[api]
+enabled = true
+port = 55321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 55322
+shadow_port = 55320
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 55323
+
+[auth]
+enabled = true
+site_url = "http://localhost:3300"
+additional_redirect_urls = ["http://localhost:3302"]
+jwt_expiry = 3600
+# The only accounts are the test users of supabase/seed.sql, who sign in with a
+# password. Online there are no passwords: sign-in is with Google.
+enable_signup = false
+
+[auth.email]
+enabled = true
+
+[realtime]
+enabled = false
+
+[storage]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false

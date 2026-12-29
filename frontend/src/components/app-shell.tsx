@@ -1,0 +1,23 @@
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { AccountMenu } from './account-menu'
+import { Logo } from './logo'
+import { MainNav } from './main-nav'
+import { buttonVariants } from './ui/button'
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background px-4 py-3 sm:gap-6 sm:px-7">
+        <Link href="/" aria-label="Hell Let Logged"><Logo /></Link>
+        <MainNav />
+        <Link href="/matches/new" aria-label="Add matches" className={buttonVariants({ className: 'max-sm:w-11.5 max-sm:px-0' })}>
+          <span aria-hidden className="text-2xl/none sm:hidden">+</span>
+          <span className="max-sm:hidden">Add matches</span>
+        </Link>
+        <AccountMenu />
+      </header>
+      <main className="mx-auto w-full max-w-(--page) flex-1 px-4 pt-6 pb-10 sm:px-7 sm:pt-9 sm:pb-16 has-data-wide:max-w-[112rem] has-data-full:flex has-data-full:max-w-none has-data-full:flex-col has-data-full:p-0">{children}</main>
+    </>
+  )
+}

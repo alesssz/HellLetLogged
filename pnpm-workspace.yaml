@@ -1,0 +1,16 @@
+packages:
+  - shared
+  - backend
+  - frontend
+
+# The only dependency install scripts allowed to run; pnpm blocks the rest.
+#   esbuild (via tsx and vitest): selects its native binary for the platform.
+#   tesseract.js: refused, its script only prints a funding message.
+allowBuilds:
+  esbuild: true
+  tesseract.js: false
+
+# ExcelJS asks for old versions with known vulnerabilities.
+overrides:
+  exceljs>unzipper: ^0.12.5
+  exceljs>uuid: ^11.1.1
