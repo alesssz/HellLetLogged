@@ -25,7 +25,7 @@ export function DateQuestion({ doubt: { written, before, after }, matches, sugge
       <p>{`The workbook says ${formatDate(written)}, which is out of order. Day and month look swapped.`}</p>
       <ol className="flex text-center text-base">
         {line.map(point => (
-          <li key={point.match} className="relative flex-1 not-first:before:absolute not-first:before:top-2 not-first:before:right-[calc(50%+0.75rem)] not-first:before:left-[calc(-50%+0.75rem)] not-first:before:h-0.5 not-first:before:bg-border">
+          <li key={point.match} className="relative flex-1 px-1.5 not-first:before:absolute not-first:before:top-2 not-first:before:right-[calc(50%+0.75rem)] not-first:before:left-[calc(-50%+0.75rem)] not-first:before:h-0.5 not-first:before:bg-border">
             <span className={cn('mx-auto mb-2 block size-4.5 rounded-full', 'doubtful' in point ? 'bg-primary' : 'bg-input')} />
             {point.match}
             <span className="block text-muted-foreground">{formatDate(point.date)}</span>

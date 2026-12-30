@@ -12,6 +12,7 @@ import { MatchField } from './match-field'
 import { Message } from './message'
 import { Button } from './ui/button'
 import { Card } from './ui/card'
+import { Confirm } from './ui/confirm'
 import { useValidation } from './validation'
 
 /** A recorded match with its values as fields, in the place where they are read. */
@@ -97,18 +98,14 @@ function DeleteButton({ match, onDelete }: { match: string, onDelete: () => Prom
   return (
     <AlertDialog.Root onOpenChange={() => setError(null)}>
       <AlertDialog.Trigger asChild><Button variant="secondary">Delete</Button></AlertDialog.Trigger>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-20 bg-black/60" />
-        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-20 flex w-[min(26rem,calc(100vw-2rem))] -translate-1/2 flex-col gap-4 rounded-2xl bg-card p-6">
-          <AlertDialog.Title className="font-display text-3xl/none font-bold">{`Delete match ${match}?`}</AlertDialog.Title>
-          <AlertDialog.Description className="text-muted-foreground">It cannot be undone.</AlertDialog.Description>
-          <Message error={error} />
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={() => void onDelete().catch((error: unknown) => setError(messageOf(error)))}>Delete the match</Button>
-            <AlertDialog.Cancel asChild><Button variant="secondary">Keep it</Button></AlertDialog.Cancel>
-          </div>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
+      <Confirm
+        title={`Delete match ${match}?`}
+        text="It cannot be undone."
+        error={error}
+        yes="Delete the match"
+        no="Keep it"
+        onYes={() => void onDelete().catch((error: unknown) => setError(messageOf(error)))}
+      />
     </AlertDialog.Root>
   )
 }

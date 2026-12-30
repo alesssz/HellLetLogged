@@ -23,6 +23,11 @@
   --page: 66rem;
 }
 
+/* A page with something beside its content takes more of the screen. */
+:root:has([data-wide]) {
+  --page: 112rem;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-card: var(--card);

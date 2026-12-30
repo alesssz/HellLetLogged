@@ -5,13 +5,16 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { use, useEffect, useState } from 'react'
 import { Loading } from '@/components/access-pages'
+import { Cover } from '@/components/cover'
 import { Landscape } from '@/components/landscape'
 import { MatchEditor } from '@/components/match-editor'
 import { Outcome } from '@/components/match-row'
 import { MatchValues } from '@/components/match-values'
 import { Message } from '@/components/message'
+import { PageBar } from '@/components/page-bar'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Unsaved } from '@/components/unsaved'
 import { api } from '@/lib/auth'
 import { completed, valuesOf, type Field, type Values } from '@/lib/draft'
 import { formatDate, formatInput, formatValue } from '@/lib/format'
@@ -30,8 +33,13 @@ export default function MatchPage({ params }: PageProps<'/matches/[match]'>) {
     }, (error: unknown) => setError(messageOf(error)))
   }, [number])
 
-  if (error) return <Message error={error} />
-  return match ? <MatchDetail key={match.match} match={match} numbers={numbers} onChange={setMatch} /> : <Loading />
+  if (match && !error) return <MatchDetail key={match.match} match={match} numbers={numbers} onChange={setMatch} />
+  return (
+    <>
+      <PageBar />
+      {error ? <Message error={error} /> : <Loading />}
+    </>
+  )
 }
 
 function MatchDetail({ match, numbers, onChange }: { match: Match, numbers: number[], onChange: (match: Match) => void }) {
@@ -41,6 +49,7 @@ function MatchDetail({ match, numbers, onChange }: { match: Match, numbers: numb
   const path = `/matches/${match.match}`
   const recorded = valuesOf(match)
   const values = editing ? completed({ ...recorded, ...editing.typed }, recorded) : recorded
+  const changed = Object.entries(editing?.typed ?? {}).some(([field, text]) => text !== recorded[field as Field])
   const edit = (start: Field) => setEditing({ start, typed: {} })
 
   async function save(changed: Match, confirmed: boolean) {
@@ -58,19 +67,19 @@ function MatchDetail({ match, numbers, onChange }: { match: Match, numbers: numb
   }
 
   return (
-    <div data-full>
-      <Cover values={values} />
-      <div className="mx-auto flex w-full max-w-(--page) flex-col gap-5.5 px-4 pt-5 pb-10 sm:px-7 sm:pb-16">
+    <div>
+      <PageBar>
         {!editing && (
-          <div className="flex flex-wrap justify-between gap-3">
-            <Link href="/matches" className={buttonVariants({ variant: 'secondary' })}>← Your matches</Link>
-            <div className="flex gap-3">
-              <Neighbour name="Match before" arrow="←" match={numbers[numbers.indexOf(match.match) + 1]} />
-              <Neighbour name="Match after" arrow="→" match={numbers[numbers.indexOf(match.match) - 1]} />
-              <Button variant="secondary" onClick={() => edit('match')}>Edit</Button>
-            </div>
-          </div>
+          <>
+            <Neighbour name="Match before" arrow="←" match={numbers[numbers.indexOf(match.match) + 1]} />
+            <Neighbour name="Match after" arrow="→" match={numbers[numbers.indexOf(match.match) - 1]} />
+            <Button variant="secondary" onClick={() => edit('match')}>Edit</Button>
+          </>
         )}
+      </PageBar>
+      {changed && <Unsaved text={`The changes to match ${match.match} are not saved yet.`} />}
+      <MatchCover values={values} />
+      <div className="mx-auto flex w-full max-w-(--page) flex-col gap-5.5 px-4 pt-5 pb-10 sm:px-7 sm:pb-16">
         {!editing && <Message success={saved ? 'Saved' : null} />}
         <Figures values={values} />
         {editing
@@ -99,20 +108,16 @@ function MatchDetail({ match, numbers, onChange }: { match: Match, numbers: numb
   )
 }
 
-function Cover({ values: { match, date, map, role, type, party, result } }: { values: Values }) {
+function MatchCover({ values: { match, date, map, role, type, party, result } }: { values: Values }) {
   return (
-    <section className="relative isolate flex min-h-70 items-end overflow-hidden sm:min-h-82">
-      <Landscape map={map} className="absolute inset-0 -z-20 size-full object-[50%_60%]" />
-      <div className="absolute inset-0 -z-10 bg-linear-to-b from-background/15 via-background/60 to-background" />
-      <div className="mx-auto flex w-full max-w-(--page) flex-wrap items-end justify-between gap-5 px-4 pt-16 sm:px-7">
-        <div>
-          <p>{`Match ${match}${date && `, ${formatDate(date, { weekday: 'long' })}`}`}</p>
-          <h1 className="text-[clamp(2.875rem,7vw,4.75rem)]">{map}</h1>
-          <p className="mt-1.5">{[role, type, party].join(', ')}</p>
-        </div>
-        {/^\d-\d$/.test(result) && <Outcome large result={result} />}
+    <Cover picture={<Landscape map={map} />} className="min-h-70 sm:min-h-82">
+      <div>
+        <p>{`Match ${match}${date && `, ${formatDate(date, { weekday: 'long' })}`}`}</p>
+        <h1>{map}</h1>
+        <p className="mt-1.5">{[role, type, party].join(', ')}</p>
       </div>
-    </section>
+      {/^\d-\d$/.test(result) && <Outcome large result={result} />}
+    </Cover>
   )
 }
 

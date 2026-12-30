@@ -35,7 +35,7 @@ export function Screenshot({ pictures, field }: { pictures: Picture[], field: Fi
   }
 
   return (
-    <div className="flex flex-col gap-3 self-start lg:sticky lg:top-24">
+    <div className="flex flex-col gap-3 self-start lg:sticky lg:top-38">
       {pictures.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {pictures.map(({ url, name }, index) => (

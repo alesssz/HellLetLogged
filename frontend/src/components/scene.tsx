@@ -14,3 +14,8 @@ export function Scene({ landscape, title, className, children }: { landscape: st
     </section>
   )
 }
+
+/** The buttons of a scene, in a row as long as they need. */
+export function Actions({ children }: { children: ReactNode }) {
+  return <div className="flex max-w-none! flex-wrap gap-3">{children}</div>
+}

@@ -4,7 +4,7 @@ import type { MatchSummary } from '@hell-let-logged/shared'
 import { useEffect, useState } from 'react'
 import { Loading } from '@/components/access-pages'
 import { Message } from '@/components/message'
-import { Scene } from '@/components/scene'
+import { Actions, Scene } from '@/components/scene'
 import { useSession } from '@/components/session'
 import { Button } from '@/components/ui/button'
 import { TextField } from '@/components/ui/text-field'
@@ -52,10 +52,10 @@ export default function ExportPage() {
       <p>Open the file, copy its rows without the header, and paste them below the last row of your workbook. The columns are the same, in the same order.</p>
       <TextField id="from" label="From match" inputMode="numeric" value={from} onChange={event => setFrom(event.target.value)} />
       <Message error={error} success={chosen ? null : 'No match from this one on.'} />
-      <div className="flex flex-wrap gap-3">
+      <Actions>
         <Button disabled={busy || !chosen} onClick={() => void send(Number(from))}>{`Export ${formatCount(chosen, 'match', 'matches')}`}</Button>
         {chosen < matches.length && <Button variant="secondary" disabled={busy} onClick={() => void send(0)}>{`Export all ${formatNumber(matches.length)}`}</Button>}
-      </div>
+      </Actions>
     </Scene>
   )
 }
