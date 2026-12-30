@@ -40,7 +40,7 @@ export function MatchField({ field, value, error, marked, row, choices = [], unl
     value,
     'aria-invalid': Boolean(error),
     'aria-describedby': error && `${field}-error`,
-    'className': cn(row && 'h-8 w-28 scroll-my-28 rounded-lg px-2 text-right text-base', marked && 'border-primary', error && 'border-destructive'),
+    'className': cn(row && 'h-8 w-28 scroll-mt-40 scroll-mb-28 rounded-lg px-2 text-right text-base', marked && 'border-primary', error && 'border-destructive'),
   }
   const edit = ({ target }: { target: { value: string } }) => onEdit(target.value)
 

@@ -41,10 +41,7 @@ function NoMatches() {
   return (
     <Scene landscape="steppe-dawn" title="No matches yet">
       <p>Bring your history from the Excel workbook, or start from the matches you just played.</p>
-      <div className="flex flex-wrap gap-3">
-        <Link href="/import" className={buttonVariants()}>Import from Excel</Link>
-        <Link href="/matches/new" className={buttonVariants({ variant: 'secondary' })}>Add matches</Link>
-      </div>
+      <Link href="/matches/new" className={buttonVariants({ className: 'self-start' })}>Add matches</Link>
     </Scene>
   )
 }

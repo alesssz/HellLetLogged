@@ -1,61 +1,31 @@
-'use client'
-
-import { MAX_WORKBOOK_BYTES, WORKBOOK_TYPE, type ImportNote, type ImportReport, type NumberClash } from '@hell-let-logged/shared'
+import type { ImportNote, ImportReport, NumberClash } from '@hell-let-logged/shared'
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { ClashQuestion } from '@/components/clash-question'
+import { Cover } from '@/components/cover'
 import { DateQuestion } from '@/components/date-question'
-import { DropZone, FileButton } from '@/components/files'
-import { Message } from '@/components/message'
-import { Scene } from '@/components/scene'
+import { FileButton } from '@/components/files'
+import { PageBar } from '@/components/page-bar'
+import { Actions, Scene } from '@/components/scene'
 import { useSession } from '@/components/session'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { api } from '@/lib/auth'
-import { markExported } from '@/lib/exported'
+import type { Workbook } from '@/components/workbook'
 import { formatCount, formatDate, formatList, formatNumber, formatValue, nameOf } from '@/lib/format'
-import { messageOf } from '@/lib/utils'
 
 const matchCount = (amount: number, kind = '') => formatCount(amount, `${kind}match`, `${kind}matches`)
 
-export default function ImportPage() {
-  const { profile } = useSession()
-  const [file, setFile] = useState<Blob>()
-  const [report, setReport] = useState<ImportReport>()
+/** Shows what is in a workbook, asks what only the player knows, and tells how the import went. */
+export function ImportMatches({ workbook: { report, imported }, message, busy, onChoose, onSave, onBack }: {
+  workbook: Workbook
+  message: ReactNode
+  busy: boolean
+  onChoose: (files: File[]) => void
+  onSave: (answers: URLSearchParams) => void
+  onBack: () => void
+}) {
   const [keepDates, setKeepDates] = useState<number[]>([])
   const [moving, setMoving] = useState(true)
-  const [done, setDone] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
-
-  async function send(path: string, workbook: Blob, imported: boolean) {
-    setBusy(imported ? 'Saving…' : 'Reading the workbook…')
-    setError(null)
-    try {
-      const report = await api<ImportReport>('POST', path, workbook)
-      if (imported) markExported(profile.id, report.lastMatch)
-      setReport(report)
-      setDone(imported)
-    } catch (error) {
-      setError(messageOf(error))
-    }
-    setBusy(null)
-  }
-
-  function choose([chosen]: File[]) {
-    if (!chosen || busy) return
-    setReport(undefined)
-    setKeepDates([])
-    setMoving(true)
-    setDone(false)
-    if (chosen.size > MAX_WORKBOOK_BYTES) {
-      setError(`The file is larger than ${MAX_WORKBOOK_BYTES / 1e6} MB, the most that can be sent. Copy the newest matches into a smaller one.`)
-      return
-    }
-    // Not every system knows the type of an Excel file.
-    const workbook = new Blob([chosen], { type: WORKBOOK_TYPE })
-    setFile(workbook)
-    void send('/import/preview', workbook, false)
-  }
+  if (imported) return <Done report={report} moved={moving ? report.clashes : []} onBack={onBack} />
 
   const keep = (matches: number[], written: boolean) =>
     setKeepDates([...keepDates.filter(match => !matches.includes(match)), ...written ? matches : []])
@@ -64,42 +34,35 @@ export default function ImportPage() {
     const answers = new URLSearchParams()
     if (keepDates.length) answers.set('keepDates', keepDates.join(','))
     if (moving) answers.set('moveClashes', 'true')
-    if (file) void send(`/import?${answers}`, file, true)
+    onSave(answers)
   }
 
-  const news = report && answered(report, moving)
-  const state = <Message error={error} success={busy} />
+  const news = answered(report, moving)
   return (
-    <DropZone onFiles={choose}>
-      {!report && (
-        <Scene landscape="steppe-dawn" title="Bring your matches in">
-          <p>Drop your Excel workbook anywhere here. You see what is in it before anything is saved.</p>
-          {state}
-          {!busy && <FileButton accept=".xlsx" onFiles={choose}>Choose a workbook</FileButton>}
-        </Scene>
-      )}
-      {report && done && <Done report={report} moved={moving ? report.clashes : []} />}
-      {report && news && !done && (
-        <>
-          <Summary report={news}>
-            {state}
-            {!busy && (
-              <div className="flex flex-wrap gap-3">
-                {hasNews(news)
-                  ? (
-                      <Button onClick={save}>
-                        {news.added ? `Import ${matchCount(news.added)}` : 'Import'}
-                      </Button>
-                    )
-                  : <Link href="/matches" className={buttonVariants()}>See your matches</Link>}
-                <FileButton accept=".xlsx" secondary onFiles={choose}>Choose another</FileButton>
+    <>
+      <PageBar busy={busy} back={{ to: 'Add matches', onClick: onBack }}>
+        <FileButton accept=".xlsx" secondary onFiles={onChoose}>Choose another</FileButton>
+      </PageBar>
+      {hasNews(news)
+        ? (
+            <Cover picture={<img src="/landscapes/ruins-day.svg" alt="" />} className="min-h-55">
+              <div className="flex-1 basis-80">
+                <h1>{matchCount(news.added, 'new ')}</h1>
+                <p className="mt-1.5">{summaryOf(news)}</p>
+                {message}
               </div>
-            )}
-          </Summary>
-          <Findings report={report} keepDates={keepDates} onKeep={keep} moving={moving} onMove={setMoving} />
-        </>
-      )}
-    </DropZone>
+              {!busy && <Button onClick={save}>{news.added ? `Import ${matchCount(news.added)}` : 'Import'}</Button>}
+            </Cover>
+          )
+        : (
+            <Scene landscape="snow-day" title="Nothing new here">
+              <p>{summaryOf(news)}</p>
+              {message}
+              {!busy && <Link href="/matches" className={buttonVariants({ className: 'self-start' })}>See your matches</Link>}
+            </Scene>
+          )}
+      <Findings report={report} keepDates={keepDates} onKeep={keep} moving={moving} onMove={setMoving} />
+    </>
   )
 }
 
@@ -118,29 +81,29 @@ function between({ period }: ImportReport): string {
   return from === to ? `on ${from}` : `from ${from} to ${to}`
 }
 
-function Done({ report, moved }: { report: ImportReport, moved: NumberClash[] }) {
+function Done({ report, moved, onBack }: { report: ImportReport, moved: NumberClash[], onBack: () => void }) {
   return (
-    <Scene landscape="beach-dusk" title={report.alreadyHere ? 'You are up to date' : 'Your history is in'}>
-      <p role="status">{`${matchCount(report.added)} imported${report.period ? `, ${between(report)}` : ''}.`}</p>
-      {moved.map(({ here, moveTo }) => <p key={moveTo}>{`Match ${here.match} is now match ${moveTo}.`}</p>)}
-      <Link href="/matches" className={buttonVariants({ className: 'self-start' })}>See your matches</Link>
-    </Scene>
+    <>
+      <PageBar />
+      <Scene landscape="beach-dusk" title={report.alreadyHere ? 'You are up to date' : 'Your history is in'}>
+        <p role="status">{`${matchCount(report.added)} imported${report.period ? `, ${between(report)}` : ''}.`}</p>
+        {moved.map(({ here, moveTo }) => <p key={moveTo}>{`Match ${here.match} is now match ${moveTo}.`}</p>)}
+        <Actions>
+          <Link href="/matches" className={buttonVariants()}>See your matches</Link>
+          <Button variant="secondary" onClick={onBack}>Add more</Button>
+        </Actions>
+      </Scene>
+    </>
   )
 }
 
-function Summary({ report, children }: { report: ImportReport, children: ReactNode }) {
-  const { added, alreadyHere, beside } = report
-  const news = hasNews(report)
+function summaryOf(report: ImportReport): string {
+  const { alreadyHere, beside } = report
   const adds = [between(report), beside.added.length ? `with ${formatList(beside.added).toLowerCase()}` : ''].filter(Boolean).join(', ')
-  return (
-    <Scene landscape={news ? 'ruins-day' : 'snow-day'} title={news ? matchCount(added, 'new ') : 'Nothing new here'}>
-      <p>
-        {adds && `${adds.replace(/^./, first => first.toUpperCase())}. `}
-        {alreadyHere > 0 && `${matchCount(alreadyHere)} of this workbook ${alreadyHere === 1 ? 'is' : 'are'} already in the app.`}
-      </p>
-      {children}
-    </Scene>
-  )
+  return [
+    adds && `${adds.replace(/^./, first => first.toUpperCase())}.`,
+    alreadyHere > 0 && `${matchCount(alreadyHere)} of this workbook ${alreadyHere === 1 ? 'is' : 'are'} already in the app.`,
+  ].filter(Boolean).join(' ')
 }
 
 /** What deserves a look, from what needs an answer to what is only good to know. */
@@ -163,7 +126,7 @@ function Findings({ report: { unlisted, suspiciousDates, refused, differences, b
     suspiciousDates.filter(({ suggested }) => suggested), ({ written, before }) => `${written} ${before?.match}`,
   ))
   return (
-    <div className="mx-auto flex w-full max-w-(--page) flex-col gap-10 px-6 pt-10 pb-14 not-has-[legend,summary]:hidden sm:px-7">
+    <div className="mx-auto flex w-full max-w-(--page) flex-col gap-10 px-4 pt-10 pb-14 not-has-[legend,summary]:hidden sm:px-7">
       {clashes.length > 0 && <ClashQuestion clashes={clashes} moving={moving} onMove={onMove} />}
       {questions.map((doubts = []) => {
         const [doubt] = doubts

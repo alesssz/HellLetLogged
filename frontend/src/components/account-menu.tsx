@@ -8,7 +8,6 @@ import { Avatar } from './avatar'
 import { useSession } from './session'
 
 const PAGES = [
-  { href: '/import', name: 'Import', adminOnly: false },
   { href: '/export', name: 'Export', adminOnly: false },
   { href: '/profile', name: 'Profile', adminOnly: false },
   { href: '/allowlist', name: 'Allowlist', adminOnly: true },

@@ -2,18 +2,22 @@
 
 import { warningsFor, type Lists, type Match, type MatchSummary } from '@hell-let-logged/shared'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Loading } from '@/components/access-pages'
 import { DropZone, FileButton } from '@/components/files'
+import { ImportMatches } from '@/components/import-matches'
 import { MatchForm } from '@/components/match-form'
 import { MatchQueue } from '@/components/match-queue'
 import { MatchReview } from '@/components/match-review'
 import { Message } from '@/components/message'
+import { PageBar } from '@/components/page-bar'
 import { PageTitle } from '@/components/page-title'
-import { Scene } from '@/components/scene'
+import { Actions, Scene } from '@/components/scene'
 import { Screenshot, type Picture } from '@/components/screenshot'
 import { useSession } from '@/components/session'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Unsaved } from '@/components/unsaved'
+import { useWorkbook } from '@/components/workbook'
 import { api } from '@/lib/auth'
 import { completed, disagreements, EMPTY, matchFrom, ownerOf, suggested, valuesRead, type Field, type Shot, type Values } from '@/lib/draft'
 import { EVERY_FIELD, groupsAfter } from '@/lib/groups'
@@ -61,18 +65,26 @@ export default function NewMatchesPage() {
   const [field, setField] = useState<Field | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api<MatchSummary[]>('GET', '/matches').then(setMatches, (error: unknown) => setError(messageOf(error)))
   }, [])
+  useEffect(load, [load])
+  const excel = useWorkbook(load)
 
   const change = (id: string, changes: (draft: Draft) => Partial<Draft>) =>
     setDrafts(all => all.map(draft => draft.id === id ? { ...draft, ...changes(draft) } : draft))
 
+  /** Tells the files apart: a workbook is imported, images are read. */
   async function add(files: File[]) {
+    if (excel.busy) return
+    // By its name: the type can be missing.
+    const workbook = files.find(({ name }) => name.toLowerCase().endsWith('.xlsx'))
+    if (workbook) void excel.open(workbook)
+    else excel.close()
     const images = files.filter(({ type }) => type.startsWith('image/')).toSorted((a, b) => a.lastModified - b.lastModified)
     const added = images.map(file => ({ file, draft: { ...newDraft(), state: 'reading' as const, takenAt: file.lastModified, url: URL.createObjectURL(file) } }))
     setDrafts(all => [...all, ...added.map(({ draft }) => draft)])
-    setError(files.length > images.length ? 'Only images can be read here' : null)
+    setError(files.length > images.length + (workbook ? 1 : 0) ? 'Only screenshots and Excel workbooks can be read here, one workbook at a time' : null)
     for (const { file, draft } of added) {
       try {
         const reading = await read(file)
@@ -101,33 +113,65 @@ export default function NewMatchesPage() {
     show(draft.id)
   }
 
-  if (!matches) return error ? <Message error={error} /> : <Loading />
+  if (!matches) {
+    return (
+      <>
+        <PageBar />
+        {error ? <Message error={error} /> : <Loading />}
+      </>
+    )
+  }
 
   const queue = drafts.filter(isMatch)
   const open = queue.filter(({ state }) => state !== 'saved')
   const saved = queue.length - open.length
   const current = open.find(({ id }) => id === chosen) ?? open[0]
+  const unsaved = open.filter(draft => !isBlank(draft)).length
+  const guard = unsaved > 0 && <Unsaved text={unsaved === 1 ? '1 match is not saved yet.' : `${unsaved} matches are not saved yet.`} />
+  const message = <Message error={excel.error ?? error} success={excel.busy ?? (drafts.length && !queue.length ? 'Reading…' : null)} />
   const buttons = (secondary: boolean) => (
-    <div className="flex flex-wrap gap-3">
+    <Actions>
       <FileButton accept="image/*" multiple secondary={secondary} onFiles={files => void add(files)}>{secondary ? 'Add screenshots' : 'Choose screenshots'}</FileButton>
+      <FileButton accept=".xlsx" secondary onFiles={files => void add(files)}>Import from Excel</FileButton>
       <Button variant="secondary" onClick={enterByHand}>Enter by hand</Button>
-    </div>
+    </Actions>
   )
+
+  if (excel.workbook) {
+    const { workbook } = excel
+    return (
+      <DropZone onFiles={files => void add(files)}>
+        {guard}
+        <ImportMatches
+          key={workbook.id}
+          workbook={workbook}
+          message={message}
+          busy={Boolean(excel.busy)}
+          onChoose={files => void add(files)}
+          onSave={answers => void excel.save(workbook, answers)}
+          onBack={excel.close}
+        />
+      </DropZone>
+    )
+  }
 
   if (!current) {
     return (
       <DropZone onFiles={files => void add(files)}>
+        <PageBar />
         {saved
           ? (
               <Scene landscape="beach-dusk" title={saved === 1 ? 'Match saved' : `${saved} matches saved`}>
                 <Link href="/matches" className={buttonVariants({ className: 'self-start' })}>See your matches</Link>
+                {message}
                 {buttons(true)}
               </Scene>
             )
           : (
               <Scene landscape="forest-dusk" title="Add your matches">
-                <p>Drop the screenshots of your matches anywhere here, as many as you like: Personal Stats, scoreboard and experience. They are read on your computer, and never leave it.</p>
-                <Message error={error} success={drafts.length ? 'Reading…' : null} />
+                <p>Drop your files anywhere here: screenshots of Personal Stats, scoreboard and experience, for as many matches as you like, or the Excel workbook with your history.</p>
+                <p className="text-muted-foreground">Screenshots are read on your computer, and never leave it. A workbook is shown before anything is saved.</p>
+                {message}
                 {buttons(false)}
               </Scene>
             )}
@@ -163,6 +207,8 @@ export default function NewMatchesPage() {
 
   return (
     <DropZone onFiles={files => void add(files)}>
+      <PageBar />
+      {guard}
       <div data-wide={pictures.length ? '' : undefined} className="flex flex-col gap-5.5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <PageTitle title={drafts.length > 1 || url ? 'New matches' : 'New match'}>
@@ -170,7 +216,7 @@ export default function NewMatchesPage() {
           </PageTitle>
           {buttons(true)}
         </div>
-        <Message error={error} />
+        {message}
         {queue.length > 1 && (
           <MatchQueue
             current={id}

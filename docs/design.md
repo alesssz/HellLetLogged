@@ -66,6 +66,10 @@ The workbook also holds a few values typed by hand that no match contains. Each 
 | Date the player started the game, and hours played | Progress, Overview |
 | Clan tags to follow | Opponents |
 
+## Adding matches
+
+One page, opened by the button beside the menu, takes every way in: screenshots, the Excel workbook, or the form filled in by hand. Files can be dropped anywhere on it, and the app tells them apart: images are read as screenshots, a workbook opens its [preview](#import-and-export). Matches being entered wait for an import to end, and then take the numbers after it.
+
 ## Recording a match
 
 The player is on a PC, takes three screenshots after each match, of Personal Stats, scoreboard and experience, and records them all at the end of the session.
@@ -82,7 +86,7 @@ Beside the form, the screenshot that shows the field being filled in opens by it
 
 **A match is a Personal Stats screenshot.** The scoreboard and the experience go with the one on the same map, with the same score, the nearest in time. Until they are added the form says which one is missing, and their fields can be entered by hand. Any other image stays beside every match of the session, the nearest in time first, to copy from. If no Personal Stats are recognised, the same form is filled in by hand beside the images. It also works without a screenshot.
 
-Only the matches saved outlast the session: the others are lost when the page is closed.
+Only the matches saved outlast the session: the others are lost when the page is left, so the app asks first, as it does for the changes to a match being edited. The browser's back button and Sign out do not ask.
 
 ### The page of a match
 
@@ -230,7 +234,7 @@ Dark, in the colours of the game. Landscapes drawn for the app stand for the map
 | Roles and maps | Roles, Maps, Servers, Lists |
 | Records | Best values, Kill distance |
 | Opponents | Opponents |
-| Account, under the player's initial | Members, Import, Export, Profile, Allowlist, Sign out |
+| Account, under the player's initial | Members, Export, Profile, Allowlist, Sign out |
 
 - **On a PC** the entries are in a bar at the top, those with several sections as drop-down menus, beside a button to add matches. A bar rather than a side menu: the entries are few, and tables need the width.
 - **On a phone** the same five entries are at the bottom of the screen.
@@ -252,13 +256,14 @@ Won and lost are always written as well: colour alone never carries the meaning.
 ### Type and drawings
 
 - **Sofia Sans** for text, **Sofia Sans Extra Condensed** for titles and large figures, **Saira Stencil** for the logo alone. The app serves them itself: the browser asks nothing of Google.
-- **A landscape for each kind of terrain**, at each time of day. They are covers for matches and maps, and fill the pages with one thing to do: signing in, importing, a list still empty.
+- **A landscape for each kind of terrain**, at each time of day. They are covers for matches, maps and the preview of an import, and fill the pages with one thing to do: signing in, adding matches, a list still empty.
 - **The result of a match** is also drawn as its five sectors, won and lost.
 
 ### Pages
 
 - Every page keeps its content in the same centred column, aligned to the left. Landscapes fill the whole width, a form beside a screenshot takes more of it, to keep the image readable, and a side panel stays on its left, below the title.
 - **The side panel** holds what chooses the content of the page: the filters of the matches, the four lists of Roles and maps. On a phone the filters open from the bottom of the screen, and the lists are tabs below the title.
+- **A page opened from another** has a bar below the menu, always in sight: on the left the way back, with the name of where it leads, on the right what can be done with the page. Those in a menu have none. Steps within a page, such as editing, are cancelled beside their own button to save.
 - **A page starts with its title**, and a line that explains it when it needs one. Matches, list entries and people are rows of the same kind: picture, name, detail, and on the right a result or an action.
 - A page opens with what matters most, large. Details come below, or on demand.
 - The matches are loaded once, then searched, filtered and sorted in the browser. The list shows a few at a time. Search, filters and order stay as they are when the player opens a match and comes back.
