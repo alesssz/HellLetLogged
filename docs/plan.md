@@ -45,7 +45,7 @@ The phases that lead to the first version described in the [design](design.md).
 - A command compares the values read with the expected ones, and reports the share that is correct and the errors by field.
 - Errors **not flagged** as doubtful are counted separately: they are the dangerous ones, as they can go unnoticed.
 
-**To move on:** results are encouraging on the available screenshots. The 98% target is measured on about 10 of the player's own, before phase 5 at the latest.
+**To move on:** results are encouraging on the available screenshots. The 98% target is measured in phase 5, on the player's own.
 
 ---
 
@@ -136,7 +136,7 @@ The phases that lead to the first version described in the [design](design.md).
 - An Excel file with the 74 columns in the same order, for every match or only the new ones.
 - *Check:* the rows paste into a copy of the workbook, and its formulas and charts update.
 
-**To move on:** timed on the same data, recording from a screenshot is clearly faster than in the workbook.
+**To move on:** a match is recorded from screenshots or by hand, and exported to the workbook, which the player can keep using beside the app.
 
 ---
 
@@ -152,13 +152,16 @@ The phases that lead to the first version described in the [design](design.md).
 - The administrator is set in the database: their email on the allowlist, and the role once they have signed in.
 - The daily request that keeps Supabase active.
 - The API limits how many requests it accepts from each user and address, before it is reachable from outside. The counter is shared: one in memory would be separate for each of Vercel's instances. The 20 CodeQL alerts dismissed for this (`js/missing-rate-limiting`) are reopened, and closed by the fix.
-- *Check:* sign-in works with Google and with nothing else, a full workbook imports within Vercel's limits, too many requests are refused, and the permission tests pass online.
+- The site sends security headers: no other site can show it inside a page of its own, and the browser loads only what the app needs.
+- An unknown address and an unexpected error have a page in the app's style, with a way back.
+- *Check:* sign-in works with Google and with nothing else, a full workbook imports within Vercel's limits, too many requests are refused, the headers are there without blocking sign-in or the screenshot reader, and the permission tests pass online.
 
 **5.3 Backups**
 - The free plan is not to be relied on for backups: the app reminds users to export their data now and then.
 
 **5.4 The player's trial**
 - They import their workbook and record the matches of a few sessions.
+- The 98% target is measured on about 10 of their screenshots.
 - Errors and annoyances are collected before the analyses start.
 
 **To move on:** the 98% target is met on the player's screenshots, and they use the app unaided.
