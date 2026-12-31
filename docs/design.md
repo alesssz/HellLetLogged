@@ -264,6 +264,7 @@ Won and lost are always written as well: colour alone never carries the meaning.
 - Every page keeps its content in the same centred column, aligned to the left. Landscapes fill the whole width, a form beside a screenshot takes more of it, to keep the image readable, and a side panel stays on its left, below the title.
 - **The side panel** holds what chooses the content of the page: the filters of the matches, the four lists of Roles and maps. On a phone the filters open from the bottom of the screen, and the lists are tabs below the title.
 - **A page opened from another** has a bar below the menu, always in sight: on the left the way back, with the name of where it leads, on the right what can be done with the page. Those in a menu have none. Steps within a page, such as editing, are cancelled beside their own button to save.
+- **A question before losing something** has the landscape of what it is about, and in yellow the answer that loses nothing.
 - **A page starts with its title**, and a line that explains it when it needs one. Matches, list entries and people are rows of the same kind: picture, name, detail, and on the right a result or an action.
 - A page opens with what matters most, large. Details come below, or on demand.
 - The matches are loaded once, then searched, filtered and sorted in the browser. The list shows a few at a time. Search, filters and order stay as they are when the player opens a match and comes back.

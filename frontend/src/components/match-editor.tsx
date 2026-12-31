@@ -8,6 +8,7 @@ import { isCalculated, type Field, type Values } from '@/lib/draft'
 import { formatCount } from '@/lib/format'
 import { EVERY_FIELD } from '@/lib/groups'
 import { messageOf } from '@/lib/utils'
+import { Landscape } from './landscape'
 import { MatchField } from './match-field'
 import { Message } from './message'
 import { Button } from './ui/button'
@@ -87,18 +88,19 @@ export function MatchEditor({ recorded, values, start, onEdit, onSave, onCancel,
         </div>
         <Button type="submit" disabled={busy || !changed.length}>{question ? 'Save anyway' : 'Save changes'}</Button>
         <Button variant="secondary" onClick={onCancel}>Cancel</Button>
-        <DeleteButton match={recorded.match} onDelete={onDelete} />
+        <DeleteButton match={recorded.match} map={recorded.map} onDelete={onDelete} />
       </div>
     </form>
   )
 }
 
-function DeleteButton({ match, onDelete }: { match: string, onDelete: () => Promise<void> }) {
+function DeleteButton({ match, map, onDelete }: { match: string, map: string, onDelete: () => Promise<void> }) {
   const [error, setError] = useState<string | null>(null)
   return (
     <AlertDialog.Root onOpenChange={() => setError(null)}>
       <AlertDialog.Trigger asChild><Button variant="secondary">Delete</Button></AlertDialog.Trigger>
       <Confirm
+        picture={<Landscape map={map} />}
         title={`Delete match ${match}?`}
         text="It cannot be undone."
         error={error}

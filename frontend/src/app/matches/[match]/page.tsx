@@ -77,7 +77,7 @@ function MatchDetail({ match, numbers, onChange }: { match: Match, numbers: numb
           </>
         )}
       </PageBar>
-      {changed && <Unsaved text={`The changes to match ${match.match} are not saved yet.`} />}
+      {changed && <Unsaved picture={<Landscape map={values.map} />} text={`The changes to match ${match.match} are not saved yet.`} />}
       <MatchCover values={values} />
       <div className="mx-auto flex w-full max-w-(--page) flex-col gap-5.5 px-4 pt-5 pb-10 sm:px-7 sm:pb-16">
         {!editing && <Message success={saved ? 'Saved' : null} />}

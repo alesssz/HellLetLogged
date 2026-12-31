@@ -127,7 +127,12 @@ export default function NewMatchesPage() {
   const saved = queue.length - open.length
   const current = open.find(({ id }) => id === chosen) ?? open[0]
   const unsaved = open.filter(draft => !isBlank(draft)).length
-  const guard = unsaved > 0 && <Unsaved text={unsaved === 1 ? '1 match is not saved yet.' : `${unsaved} matches are not saved yet.`} />
+  const guard = unsaved > 0 && (
+    <Unsaved
+      picture={<img src="/landscapes/forest-dusk.svg" alt="" />}
+      text={unsaved === 1 ? '1 match is not saved yet.' : `${unsaved} matches are not saved yet.`}
+    />
+  )
   const message = <Message error={excel.error ?? error} success={excel.busy ?? (drafts.length && !queue.length ? 'Reading…' : null)} />
   const buttons = (secondary: boolean) => (
     <Actions>
