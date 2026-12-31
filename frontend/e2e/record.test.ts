@@ -287,6 +287,7 @@ test('leaving asks before losing what is not saved', async ({ page }) => {
   await page.getByLabel('Infantry kills').fill('12')
   await matches.click()
   await expect(question).toContainText('1 match is not saved yet.')
+  await expect(question.getByRole('button', { name: 'Stay' })).toBeFocused()
   await question.getByRole('button', { name: 'Stay' }).click()
   await expect(page.getByLabel('Infantry kills')).toHaveValue('12')
   const [warning] = await Promise.all([page.waitForEvent('dialog'), page.evaluate(() => setTimeout(() => location.reload()))])
