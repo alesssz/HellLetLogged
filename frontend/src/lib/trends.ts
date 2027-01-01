@@ -1,6 +1,6 @@
 import { usualOf, type Comparable, type Figure, type Match } from '@hell-let-logged/shared'
 import { FIGURES, formatComparable, scaleOf, type MatchGroup } from './analysis'
-import { ENOUGH, fieldOf, toneOf, type Tone } from './comparison'
+import { CLEAR, ENOUGH, fieldOf, toneOf, type Tone } from './comparison'
 import { formatNumber, typeOf } from './format'
 
 const CHARTED = {
@@ -79,8 +79,7 @@ export function trendOf(figures: Figure[]): Trend | null {
   const line = (index: number) => middle.value + slope * (index - middle.index)
   const error = Math.sqrt(sum(({ index, value }) => (value - line(index)) ** 2) / (points.length - 2) / spread)
   const end = ({ index }: Point) => ({ index, value: Math.max(0, line(index)) })
-  // Twice its error is the usual threshold for telling a slope from chance.
-  return { from: end(first), to: end(last), clear: Math.abs(slope) > 2 * error }
+  return { from: end(first), to: end(last), clear: Math.abs(slope) > CLEAR * error }
 }
 
 export function toneOfTrend(chart: ChartName, { from, to, clear }: Trend): Tone | null {

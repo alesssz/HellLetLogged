@@ -2,17 +2,17 @@
 
 import { kindOf, placeOf, timeOf, type Match } from '@hell-let-logged/shared'
 import { Accordion } from 'radix-ui'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { FIGURES, formatFigure, formatUsual, groupsOf, ranked, type FigureName, type MatchGroup } from '@/lib/analysis'
 import { ENOUGH } from '@/lib/comparison'
 import { formatCount } from '@/lib/format'
-import { filterMatches, type Filters } from '@/lib/matches'
+import { filterMatches, onMap, type Filters } from '@/lib/matches'
 import { cn } from '@/lib/utils'
-import { changeView, PAGE, useView } from '@/lib/views'
+import { useView } from '@/lib/views'
 import { Analysis, Controls, Either } from './analysis'
 import { useHistory } from './history'
 import { Landscape } from './landscape'
+import { MatchesLink } from './matches-link'
 import { ROW, Rows, RowText } from './rows'
 import { LINE, Lines } from './sections'
 import { useSession } from './session'
@@ -119,7 +119,7 @@ function Row({ group: [name, matches], of, figure, filters, all }: Ranked) {
                   <div>
                     <Landscape map={name} className="aspect-4/3 w-full rounded-xl" />
                     <Times matches={matches} />
-                    <See name={name} matches={matches} filters={{ ...filters, map: [placeOf(name)], time: name === placeOf(name) ? filters.time : [timeOf(name)] }} />
+                    <See name={name} matches={matches} filters={onMap(filters, name)} />
                   </div>
                   <Details {...{ matches, all, figure }} every="All maps" />
                 </div>
@@ -176,10 +176,10 @@ function Times({ matches }: { matches: Match[] }): ReactNode {
 function See({ name, matches, filters }: { name: string, matches: Match[], filters: Filters }) {
   return (
     <p className="mt-4.5">
-      <Link href="/matches" className="text-primary underline" onClick={() => changeView('matches', { search: '', filters, shown: PAGE })}>
+      <MatchesLink filters={filters} className="text-primary underline">
         {matches.length === 1 ? 'See this match' : `See these ${formatCount(matches.length, 'match', 'matches')}`}
         <span className="sr-only">{` of ${name}`}</span>
-      </Link>
+      </MatchesLink>
     </p>
   )
 }

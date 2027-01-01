@@ -1,6 +1,6 @@
 import type { MatchSummary } from '@hell-let-logged/shared'
 import { expect, test } from 'vitest'
-import { choicesFor, filterMatches, NO_FILTERS, selectMatches, type Filters } from '../../src/lib/matches'
+import { choicesFor, filterMatches, NO_FILTERS, onMap, selectMatches, type Filters } from '../../src/lib/matches'
 
 const match = (number: number, changes: Partial<MatchSummary> = {}): MatchSummary => ({
   match: number, date: '2026-10-01', map: 'Kursk Day', type: 'Warfare', level: 90, party: 'USA', role: 'Medic', result: '3-2',
@@ -57,4 +57,10 @@ test('each order is right, and the best K/D counts no deaths as one', () => {
   expect(numbers('', {}, 'Oldest first')).toEqual([1, 2, 3, 4])
   expect(numbers('', {}, 'Most kills')).toEqual([1, 3, 4, 2])
   expect(numbers('', {}, 'Best K/D')).toEqual([3, 4, 2, 1])
+})
+
+test('a map is found by its place and its time of day, and a place leaves the time chosen', () => {
+  const filters = { ...NO_FILTERS, map: ['Foy'], time: ['Night'], role: ['Medic'] }
+  expect(onMap(filters, 'Kursk Day')).toEqual({ ...filters, map: ['Kursk'], time: ['Day'] })
+  expect(onMap(filters, 'Kursk')).toEqual({ ...filters, map: ['Kursk'] })
 })

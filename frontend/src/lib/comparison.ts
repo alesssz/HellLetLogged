@@ -10,6 +10,8 @@ export type Criterion = typeof CRITERIA[number]
 const LESS_IMPORTANT: Criterion[] = ['party', 'type', 'map']
 /** An average of fewer matches says little. */
 export const ENOUGH = 10
+/** How many times its margin of error a difference has to be, to be told from chance. */
+export const CLEAR = 2
 /** With fewer, no value can be told unusual. */
 export const FEW = 5
 /** How many of the others, out of one, an unusual value is beyond. */

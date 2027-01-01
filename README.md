@@ -12,7 +12,7 @@ Hell Let Logged replaces a large Excel workbook in which every match took 68 val
 
 ## Status
 
-In development, and not online yet. Working today: sign-in with local test users, recording matches from screenshots or by hand, correcting and deleting them, the import of the history from Excel and the export to it, the lists of maps, types, parties and roles, the match list with search and filters, the comparison of a match with similar ones, the overview of every match, with its roles and maps, its trends and its records, profile and allowlist. Next are the other analyses, then putting it online. The steps are in the [plan](docs/plan.md).
+In development, and not online yet. Working today: sign-in with local test users, recording matches from screenshots or by hand, correcting and deleting them, the import of the history from Excel and the export to it, the lists of maps, types, parties and roles, the match list with search and filters, the comparison of a match with similar ones, the overview of every match, with its roles and maps, its trends, its records and what to improve, profile and allowlist. Next are the other analyses, then putting it online. The steps are in the [plan](docs/plan.md).
 
 ## Engineering highlights
 

@@ -32,6 +32,12 @@ export interface Query {
 export const FILTERS = Object.keys(VALUES) as Filter[]
 export const NO_FILTERS: Filters = { period: [], map: [], time: [], role: [], party: [], type: [], server: [] }
 
+/** A name without its time of day leaves the one already chosen. */
+export function onMap(filters: Filters, map: string): Filters {
+  const place = placeOf(map)
+  return { ...filters, map: [place], time: map === place ? filters.time : [timeOf(map)] }
+}
+
 const ratio = ({ infantryKills, deaths }: MatchSummary) => killDeathRatio(infantryKills, deaths)
 
 const ORDERS = {
