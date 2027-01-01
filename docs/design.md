@@ -338,6 +338,8 @@ One command starts the local Supabase, in Docker, and the app. The ports are not
 | 3302 | The production build, for the browser tests |
 | 55321, 55322, 55323 | Supabase: API, database, Studio |
 
+Only this computer reaches them, as the local database holds the player's real matches behind passwords that anyone can read here. Starting Supabase fails when it is open to the network.
+
 Locally the sign-in page asks for email and password, for the test users: an administrator, a member, and someone not on the allowlist. A fourth belongs to the automatic tests, which delete all of its data. That form is off unless a setting turns it on.
 
 ## The first version is ready when

@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm ocr:copy && next dev --port 3300",
+    "dev": "pnpm ocr:copy && next dev --hostname localhost --port 3300",
     "build": "pnpm ocr:copy && next build",
-    "start": "next start --port 3302",
+    "start": "next start --hostname localhost --port 3302",
     "typecheck": "next typegen && tsc",
     "test": "vitest run",
     "test:e2e": "playwright test",
