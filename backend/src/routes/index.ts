@@ -3,7 +3,7 @@ import { json, raw, Router } from 'express'
 import { addEmail, listEmails, removeEmail } from '../controllers/allowlist'
 import { importWorkbook, previewImport } from '../controllers/history'
 import { createEntry, deleteEntry, showLists, updateEntry } from '../controllers/lists'
-import { createMatch, exportMatches, listMatches, removeMatch, replaceMatch, showMatch } from '../controllers/matches'
+import { createMatch, exportMatches, listMatches, listWholeMatches, removeMatch, replaceMatch, showMatch } from '../controllers/matches'
 import { changeProfile, showProfile } from '../controllers/profile'
 import { authenticate, requireAdmin } from '../middleware/authenticate'
 import type { Connect } from '../repositories/session'
@@ -19,6 +19,7 @@ export function routes(connect: Connect): Router {
   router.route('/me').get(showProfile).patch(changeProfile)
 
   router.route('/matches').get(listMatches).post(createMatch)
+  router.get('/matches/all', listWholeMatches)
   router.route('/matches/:match').get(showMatch).put(replaceMatch).delete(removeMatch)
   router.get('/export', exportMatches)
   router.use('/import', raw({ type: WORKBOOK_TYPE, limit: MAX_WORKBOOK_BYTES }))

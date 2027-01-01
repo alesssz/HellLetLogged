@@ -123,6 +123,8 @@ export type Match = {
   [F in StoredField as F['id']]: F['required'] extends true ? ValueOf<F['type']> : ValueOf<F['type']> | null
 } & { note: string | null }
 
+export const MATCH_FIELDS = [...STORED_FIELDS.map(({ id }) => id), 'note'] as const
+
 export const SUMMARY_FIELDS = [
   'match', 'date', 'map', 'type', 'level', 'party', 'role', 'result', 'infantryKills', 'deaths', 'nemesis', 'victim', 'server',
 ] as const satisfies readonly (keyof Match)[]

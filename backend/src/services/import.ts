@@ -1,19 +1,17 @@
-import { isLike, STORED_FIELDS, type ImportReport, type Match, type MatchDifference, type PlayedMatch } from '@hell-let-logged/shared'
+import { isLike, MATCH_FIELDS, type ImportReport, type Match, type MatchDifference, type PlayedMatch } from '@hell-let-logged/shared'
 import type { History, Move, RoleLevel } from '../history'
 import type { WorkbookContents } from '../workbook/read'
 import { suspiciousDates } from './dates'
 
-const KEYS: (keyof Match)[] = [...STORED_FIELDS.map(({ id }) => id), 'note']
-
 function differencesOf(here: Match, file: Match, suggestedDate: string | null | undefined): MatchDifference[] {
-  return KEYS
+  return MATCH_FIELDS
     .filter(field => here[field] !== file[field] && !(field === 'date' && here.date === suggestedDate))
     .map(field => ({ match: here.match, field, here: here[field], file: file[field] }))
 }
 
 /** Of the values recorded on both sides, a correction changes a few, while two different matches differ in three out of ten or more. */
 function areDifferent(here: Match, file: Match): boolean {
-  const both = KEYS.filter(field => here[field] !== null && file[field] !== null)
+  const both = MATCH_FIELDS.filter(field => here[field] !== null && file[field] !== null)
   return both.filter(field => here[field] !== file[field]).length > both.length / 4
 }
 

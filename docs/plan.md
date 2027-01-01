@@ -149,7 +149,7 @@ The figures of each point are checked against the workbook's sheets: a differenc
 - *Check:* tests for each rule, missing fields and matches without deaths or shots included. On the history, the figures of each month equal those of `Game Trend`.
 
 **5.2 Match page**
-- Every value, compared with the average for the same map, type, role and party, stating how many matches it covers, and saying so when they are few.
+- Every value, compared with the average of the other matches with the same map, type, role and party, stating how many they are. When they are few, less has to be in common.
 - *Check:* against `Match Analysis`, over the same period, and `Summary` for one match.
 
 **5.3 Overview, roles and maps**

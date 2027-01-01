@@ -1,23 +1,25 @@
 'use client'
 
-import { killDeathRatio, type Match, type MatchSummary } from '@hell-let-logged/shared'
+import { fromTable, killDeathRatio, type Comparable, type Match, type MatchSummary, type MatchTable } from '@hell-let-logged/shared'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { use, useEffect, useState } from 'react'
+import { use, useEffect, useState, type ReactNode } from 'react'
 import { Loading } from '@/components/access-pages'
 import { Cover } from '@/components/cover'
 import { Landscape } from '@/components/landscape'
+import { ComparedWith, StoodOut, Unusual } from '@/components/match-comparison'
 import { MatchEditor } from '@/components/match-editor'
 import { Outcome } from '@/components/match-row'
-import { MatchValues } from '@/components/match-values'
+import { MatchSections } from '@/components/match-sections'
 import { Message } from '@/components/message'
 import { PageBar } from '@/components/page-bar'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Unsaved } from '@/components/unsaved'
 import { api } from '@/lib/auth'
+import { compare, FEW, fieldOf, similarTo, usualCriteria, type Criterion } from '@/lib/comparison'
 import { completed, valuesOf, type Field, type Values } from '@/lib/draft'
-import { formatDate, formatInput, formatValue } from '@/lib/format'
+import { formatAverage, formatDate, formatInput, formatValue } from '@/lib/format'
 import { messageOf } from '@/lib/utils'
 
 export default function MatchPage({ params }: PageProps<'/matches/[match]'>) {
@@ -25,6 +27,7 @@ export default function MatchPage({ params }: PageProps<'/matches/[match]'>) {
   const [match, setMatch] = useState<Match>()
   const [numbers, setNumbers] = useState<number[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [history, setHistory] = useState<History>({})
 
   useEffect(() => {
     Promise.all([api<Match>('GET', `/matches/${number}`), api<MatchSummary[]>('GET', '/matches')]).then(([match, matches]) => {
@@ -33,7 +36,12 @@ export default function MatchPage({ params }: PageProps<'/matches/[match]'>) {
     }, (error: unknown) => setError(messageOf(error)))
   }, [number])
 
-  if (match && !error) return <MatchDetail key={match.match} match={match} numbers={numbers} onChange={setMatch} />
+  // Far larger than the match, which does not wait for it.
+  useEffect(() => {
+    api<MatchTable>('GET', '/matches/all').then(table => setHistory({ matches: fromTable(table) }), (error: unknown) => setHistory({ error: messageOf(error) }))
+  }, [])
+
+  if (match && !error) return <MatchDetail key={match.match} {...{ match, numbers, history }} onChange={setMatch} />
   return (
     <>
       <PageBar />
@@ -42,8 +50,17 @@ export default function MatchPage({ params }: PageProps<'/matches/[match]'>) {
   )
 }
 
-function MatchDetail({ match, numbers, onChange }: { match: Match, numbers: number[], onChange: (match: Match) => void }) {
+/** Every match of the player, once loaded. */
+interface History {
+  matches?: Match[]
+  error?: string
+}
+
+function MatchDetail({ match, numbers, history, onChange }: { match: Match, numbers: number[], history: History, onChange: (match: Match) => void }) {
   const router = useRouter()
+  const [chosen, setChosen] = useState<Criterion[]>()
+  const same = chosen ?? usualCriteria(match, history.matches ?? [])
+  const others = history.matches && similarTo(match, history.matches, same)
   const [editing, setEditing] = useState<{ start: Field, typed: Partial<Values> } | null>(null)
   const [saved, setSaved] = useState(false)
   const path = `/matches/${match.match}`
@@ -79,9 +96,13 @@ function MatchDetail({ match, numbers, onChange }: { match: Match, numbers: numb
       </PageBar>
       {changed && <Unsaved picture={<Landscape map={values.map} />} text={`The changes to match ${match.match} are not saved yet.`} />}
       <MatchCover values={values} />
-      <div className="mx-auto flex w-full max-w-(--page) flex-col gap-5.5 px-4 pt-5 pb-10 sm:px-7 sm:pb-16">
+      <div className="mx-auto flex w-full max-w-(--page) flex-col gap-7.5 px-4 pt-5 pb-10 sm:gap-10 sm:px-7 sm:pt-7 sm:pb-16">
         {!editing && <Message success={saved ? 'Saved' : null} />}
-        <Figures values={values} />
+        <Figures values={values} match={editing ? undefined : match} others={others}>
+          {history.matches && others
+            ? <ComparedWith {...{ match, others, same }} matches={history.matches} chosen={chosen !== undefined} onChange={setChosen} />
+            : <p>{history.error ? `No comparison with your other matches. ${history.error}` : 'Comparing with your other matches…'}</p>}
+        </Figures>
         {editing
           ? (
               <MatchEditor
@@ -95,13 +116,10 @@ function MatchDetail({ match, numbers, onChange }: { match: Match, numbers: numb
               />
             )
           : (
-              <Card className="@container">
-                <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6">
-                  <h2 className="font-display text-[26px]/[1.1] font-bold">Every value</h2>
-                  <p className="text-base text-muted-foreground">Click one to correct it. A dash was not recorded.</p>
-                </div>
-                <MatchValues values={values} className="*:break-inside-avoid @lg:columns-2 @3xl:columns-3" onChoose={edit} />
-              </Card>
+              <>
+                {others && others.length >= FEW && <StoodOut match={match} others={others} />}
+                <MatchSections {...{ match, values, others }} onChoose={edit} />
+              </>
             )}
       </div>
     </div>
@@ -122,23 +140,44 @@ function MatchCover({ values: { match, date, map, role, type, party, result } }:
 }
 
 /** What matters most of a match. */
-function Figures({ values }: { values: Values }) {
+function Figures({ values, match, others, children }: {
+  values: Values
+  /** Unless it is being edited: it has no averages then. */
+  match?: Match
+  others?: Match[]
+  /** Where the averages come from. */
+  children: ReactNode
+}) {
   const { infantryKills, deaths } = values
-  const figures = [
-    ['Kills', formatInput('infantryKills', infantryKills)],
-    ['Deaths', formatInput('deaths', deaths)],
-    ['K/D', infantryKills && deaths ? formatValue('kdRatio', killDeathRatio(Number(infantryKills), Number(deaths))) : '–'],
-    ['Accuracy', formatInput('accuracy', values.accuracy)],
-    ['Total score', formatInput('totalScore', values.totalScore)],
+  const figures: [name: string, figure: string, id: Comparable][] = [
+    ['Kills', formatInput('infantryKills', infantryKills), 'infantryKills'],
+    ['Deaths', formatInput('deaths', deaths), 'deaths'],
+    ['K/D', infantryKills && deaths ? formatValue('kdRatio', killDeathRatio(Number(infantryKills), Number(deaths))) : '–', 'killDeath'],
+    ['Accuracy', formatInput('accuracy', values.accuracy), 'accuracy'],
+    ['Total score', formatInput('totalScore', values.totalScore), 'totalScore'],
   ]
   return (
-    <Card className="grid grid-cols-2 gap-y-4 sm:grid-cols-5">
-      {figures.map(([name, figure]) => (
-        <dl key={name} className="border-border px-4 max-sm:nth-[even]:border-l sm:px-5.5 sm:first:pl-0 sm:not-first:border-l">
-          <dt className="text-muted-foreground">{name}</dt>
-          <dd className="font-display text-[54px]/none font-bold">{figure}</dd>
-        </dl>
-      ))}
+    <Card className="sm:px-8 sm:pt-8 sm:pb-6">
+      <div className="grid grid-cols-2 gap-y-4 sm:grid-cols-5">
+        {figures.map(([name, figure, id]) => {
+          const comparison = match && others ? compare(match, others, id) : null
+          return (
+            <div key={name} className="border-border px-4 max-sm:nth-[even]:border-l sm:px-5.5 sm:first:pl-0 sm:not-first:border-l">
+              <dl>
+                <dt className="text-muted-foreground">{name}</dt>
+                <dd className="font-display text-[54px]/none font-bold">{figure}</dd>
+              </dl>
+              {match && (
+                <p className="mt-2.5 min-h-6 text-base/6 text-muted-foreground">
+                  <Unusual comparison={comparison} />
+                  {comparison && `average ${formatAverage(fieldOf(id), comparison.usual)}`}
+                </p>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {match && <div className="mt-6 flex items-center justify-between gap-x-6 border-t border-border pt-4.5 text-base/snug text-muted-foreground sm:mt-7 sm:pt-5">{children}</div>}
     </Card>
   )
 }

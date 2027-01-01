@@ -7,6 +7,8 @@ import { Labelled, type Labelling } from './labelled'
 
 /** A button that opens something to choose from, and what it opens. */
 export const TRIGGER = 'h-11.5 w-full min-w-0 cursor-pointer truncate rounded-[10px] border border-input bg-background bg-[url(/chevron.svg)] bg-position-[right_0.75rem_center] bg-no-repeat pr-9 pl-3 text-left first-letter:uppercase hover:bg-card data-placeholder:text-muted-foreground'
+/** One that is part of the text around it. */
+export const QUIET = '-mr-3 w-auto border-transparent bg-transparent text-muted-foreground hover:text-foreground'
 export const POPUP = 'z-20 rounded-xl bg-raised shadow-2xl shadow-black/60'
 
 /** A choice among `options`; `empty` names the lack of one. A quiet one is part of the text around it. */
@@ -24,7 +26,7 @@ export function Select({ id, label, row, options, empty, value, quiet = false, c
           id={id}
           className={cn(
             TRIGGER,
-            quiet && '-mr-3 w-auto border-transparent bg-transparent text-muted-foreground hover:text-foreground',
+            quiet && QUIET,
             className,
           )}
           // The space of a typed name, such as "Foy Night", would also click the button and open the menu.

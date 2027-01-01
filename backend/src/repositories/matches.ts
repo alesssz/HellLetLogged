@@ -1,4 +1,4 @@
-import { STORED_FIELDS, SUMMARY_FIELDS, type Match, type MatchSummary } from '@hell-let-logged/shared'
+import { MATCH_FIELDS, SUMMARY_FIELDS, type Match, type MatchSummary } from '@hell-let-logged/shared'
 import type { Database } from '../database.types'
 import { columnOf } from './columns'
 import { UNIQUE_VIOLATION } from './error-codes'
@@ -21,8 +21,6 @@ export interface MatchRepository {
 }
 
 type Row = Database['public']['Tables']['matches']['Insert']
-
-const MATCH_FIELDS = [...STORED_FIELDS.map(({ id }) => id), 'note'] as const
 
 /** Supabase answers with this many rows at most. */
 const PAGE = 1000

@@ -1,5 +1,5 @@
 import {
-  entryOf, inconsistencies, mapsNamed, matchSchema, matchTimeOf, placeOf, ratioFrom, RATIOS, STORED_FIELDS, totalScoreOf,
+  entryOf, inconsistencies, mapsNamed, MATCH_FIELDS, matchSchema, matchTimeOf, placeOf, ratioFrom, RATIOS, totalScoreOf,
   type ListEntry, type Lists, type Match, type MatchSummary, type RatioId, type Warning,
 } from '@hell-let-logged/shared'
 import type { ExperienceReading } from '@/reader/read-experience'
@@ -16,9 +16,7 @@ export type Field = keyof Match | 'totalScore' | 'matchTime'
 /** The texts in the fields of a form. */
 export type Values = Record<Field, string>
 
-const FIELDS: (keyof Match)[] = [...STORED_FIELDS.map(({ id }) => id), 'note']
-
-const forEachField = <Value>(value: (field: keyof Match) => Value) => Object.fromEntries(FIELDS.map(field => [field, value(field)])) as Record<keyof Match, Value>
+const forEachField = <Value>(value: (field: keyof Match) => Value) => Object.fromEntries(MATCH_FIELDS.map(field => [field, value(field)])) as Record<keyof Match, Value>
 
 export const EMPTY: Values = { ...forEachField(() => ''), totalScore: '', matchTime: '' }
 
