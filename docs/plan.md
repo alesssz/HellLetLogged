@@ -17,8 +17,8 @@ The phases that lead to the first version described in the [design](design.md).
 | 2. Foundations | The app starts locally, with sign-in and database | Phase 1 |
 | 3. Import | The match history is in the app | Phase 2 |
 | 4. Recording and export | A match is recorded quickly and returns to the workbook | Phases 1 and 3 |
-| 5. Deployment | The player uses the app online | Phase 4 |
-| 6. Analyses | Every analysis of the workbook is in the app | Phase 3, better after 5 |
+| 5. Analyses | Every analysis of the workbook is in the app | Phase 3 |
+| 6. Deployment | The player uses the app online | Phases 4 and 5 |
 
 ---
 
@@ -45,7 +45,7 @@ The phases that lead to the first version described in the [design](design.md).
 - A command compares the values read with the expected ones, and reports the share that is correct and the errors by field.
 - Errors **not flagged** as doubtful are counted separately: they are the dangerous ones, as they can go unnoticed.
 
-**To move on:** results are encouraging on the available screenshots. The 98% target is measured in phase 5, on the player's own.
+**To move on:** results are encouraging on the available screenshots. The 98% target is measured in phase 6, on the player's own.
 
 ---
 
@@ -71,7 +71,7 @@ The phases that lead to the first version described in the [design](design.md).
 **2.4 Basic interface and sign-in**
 - Sign-in page, menu, profile page with the sharing choice.
 - An administrator's page for the allowlist.
-- Local development uses test users; Google is connected in phase 5.
+- Local development uses test users; Google is connected in phase 6.
 - *Check:* an allowed user gets in, another sees a clear message.
 
 **2.5 Connecting Next.js and Express**
@@ -140,86 +140,90 @@ The phases that lead to the first version described in the [design](design.md).
 
 ---
 
-## Phase 5. Deployment
+## Phase 5. Analyses
 
-**5.1 Online services**
-- A new free Supabase organization and project.
-- A new Vercel project.
-- Sign-in with Google. Email and password, on by default in a new Supabase project, is turned off.
+The figures of each point are checked against the workbook's sheets: a difference is accepted only when the design's rules of calculation or the corrections made at import explain it.
 
-**5.2 Going online**
-- Keys go in Vercel's settings, never in the project's files.
-- The administrator is set in the database: their email on the allowlist, and the role once they have signed in.
-- The daily request that keeps Supabase active.
-- The API limits how many requests it accepts from each user and address, before it is reachable from outside. The counter is shared: one in memory would be separate for each of Vercel's instances. The 20 CodeQL alerts dismissed for this (`js/missing-rate-limiting`) are reopened, and closed by the fix.
-- The site sends security headers: no other site can show it inside a page of its own, and the browser loads only what the app needs.
-- An unknown address and an unexpected error have a page in the app's style, with a way back.
-- *Check:* sign-in works with Google and with nothing else, a full workbook imports within Vercel's limits, too many requests are refused, the headers are there without blocking sign-in or the screenshot reader, and the permission tests pass online.
-
-**5.3 Automatic deployment**
-- Every merge into `main` updates what is online, in this order: the checks pass, the new migrations reach the online database, the new version of the site goes live. When a step fails, the ones after it do not run.
-- The old version still runs while the database changes, so a migration must suit both: what is no longer needed is removed by a later one.
-- The address of the online database is a secret of the repository on GitHub, which only `main` can read. The test users never reach it.
-- *Check:* a merge with a migration puts both online by itself, and one whose migration fails leaves the site as it was.
-
-**5.4 Backups**
-- The free plan is not to be relied on for backups: the app reminds users to export their data now and then.
-
-**5.5 The player's trial**
-- They import their workbook and record the matches of a few sessions.
-- The 98% target is measured on about 10 of their screenshots.
-- Errors and annoyances are collected before the analyses start.
-
-**To move on:** the 98% target is met on the player's screenshots, and they use the app unaided.
-
----
-
-## Phase 6. Analyses
-
-Each point is deployed as soon as it is ready. Its figures are checked against the workbook's sheets: a difference is accepted only when the design's rules of calculation or the corrections made at import explain it.
-
-**6.1 Calculations**
+**5.1 Calculations**
 - The design's rules, in one place, used by every section.
-- *Check:* tests for each rule, missing fields and matches without deaths or shots included.
+- *Check:* tests for each rule, missing fields and matches without deaths or shots included. On the history, the figures of each month equal those of `Game Trend`.
 
-**6.2 Match page**
+**5.2 Match page**
 - Every value, compared with the average for the same map, type, role and party, stating how many matches it covers, and saying so when they are few.
 - *Check:* against `Match Analysis`, over the same period, and `Summary` for one match.
 
-**6.3 Overview, roles and maps**
+**5.3 Overview, roles and maps**
 - Totals, averages and wins, by month, party, role and map, and pace of play, with the filters of the design.
 - *Check:* against `Activity Overview`, `Map Overview`, `Summary` and the counts in `Stat & Records`.
 
-**6.4 Trends**
+**5.4 Trends**
 - By month or match by match, with the same filters.
 - Each role's latest month against its past average.
 - *Check:* monthly totals equal those of `Game Trend`; a role's months are compared with `Skill trend`.
 
-**6.5 Records and kill distance**
+**5.5 Records and kill distance**
 - Best values ever, each linked to its match, with a notice when one is beaten.
 - The K/D record uses the calculated value, not the original.
 - Longest kills and headshots by role, party and map, and their spread over distance.
 - *Check:* against `Stat & Records` and `Rankings of Kill Distance`.
 
-**6.6 To improve**
+**5.6 To improve**
 - Pairs of map and role with a K/D of 1 or less, and the matches each covers.
 - *Check:* the pairs equal those of `Improvement Plan`.
 
-**6.7 Opponents**
+**5.7 Opponents**
 - Rankings of nemeses and victims by nickname, with matches and kills.
 - The same by clan, with the nicknames each tag matched. The user adds and removes tags.
 - *Check:* against `Victim-Nemesis Pivot` and `Victim-Nemesis Analysis`.
 
-**6.8 Servers and progress**
+**5.8 Servers and progress**
 - Matches on each server, and their share.
 - Role levels with the date and the days it took; the user updates them, with the hours played.
 - *Check:* against `Presence on Servers` and `Roles Ach`.
 
-**6.9 Shared matches**
+**5.9 Shared matches**
 - Users who share appear to the other members, who browse their list and analyses read-only.
 - *Check:* turning sharing off hides everything at once.
 
-**Done when:** every sheet of the workbook has its place in the app, and the player can decide whether to retire the workbook.
+**To move on:** every sheet of the workbook has its place in the app.
+
+---
+
+## Phase 6. Deployment
+
+**6.1 Online services**
+- A new free Supabase organization and project.
+- A new Vercel project.
+- Sign-in with Google. Email and password, on by default in a new Supabase project, is turned off.
+
+**6.2 Going online**
+- Keys go in Vercel's settings, never in the project's files.
+- The administrator is set in the database: their email on the allowlist, and the role once they have signed in.
+- The daily request that keeps Supabase active.
+- The API limits how many requests it accepts from each user and address, before it is reachable from outside. The counter is shared: one in memory would be separate for each of Vercel's instances. The CodeQL alerts dismissed for this (`js/missing-rate-limiting`) are reopened, and closed by the fix.
+- An imported file is refused when its content is too large once expanded, before it fills the memory.
+- The site sends security headers: no other site can show it inside a page of its own, and the browser loads only what the app needs.
+- An unknown address and an unexpected error have a page in the app's style, with a way back.
+- A page says what the app stores, the nicknames of other players included, and how to have one's own data deleted. The administrator deletes it on request.
+- The README, the security policy and the instructions in `CLAUDE.md` say the app is online.
+- *Check:* sign-in works with Google and with nothing else, a full workbook imports within Vercel's limits, too many requests and files that expand too much are refused, deleting a user leaves none of their data, the headers are there without blocking sign-in or the screenshot reader, and the permission tests pass online.
+
+**6.3 Automatic deployment**
+- Every merge into `main` updates what is online, in this order: the checks pass, the new migrations reach the online database, the new version of the site goes live. When a step fails, the ones after it do not run.
+- The old version still runs while the database changes, so a migration must suit both: what is no longer needed is removed by a later one.
+- The address of the online database is a secret of the repository on GitHub, which only `main` can read. The test users never reach it.
+- *Check:* a merge with a migration puts both online by itself, and one whose migration fails leaves the site as it was.
+
+**6.4 Backups**
+- The free plan is not to be relied on for backups: the app reminds users to export their data now and then.
+
+**6.5 The player's trial**
+- The matches that only the local app has are first exported to the workbook.
+- They import their workbook and record the matches of a few sessions.
+- The 98% target is measured on about 10 of their screenshots.
+- Errors and annoyances are collected, and corrected.
+
+**Done when:** the 98% target is met on the player's screenshots, they use the app unaided, and can decide whether to retire the workbook.
 
 ---
 

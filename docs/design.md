@@ -213,9 +213,11 @@ The workbook does not always calculate the same figure in the same way. The app 
 - **Kills are infantry kills**, in K/D and in kills per match. Vehicles destroyed are shown on their own.
 - **The game's own K/D is only a check on what was read.** It adds the kills in vehicle to infantry kills that appear to include them already, so it is higher in armor roles. The app keeps it, but does not use it in the analyses.
 - **Efficiency** is the exception, as in the workbook: (infantry kills + vehicles destroyed) / shots fired.
-- **The ratios of a group of matches come from its totals:** its K/D is total kills / total deaths, not the average of each match's K/D. A match counts only if it has both values.
+- **The ratios of a group of matches come from its totals:** its K/D is total kills / total deaths, not the average of each match's K/D. A match counts only if it has both values. Without deaths the K/D is the kills, and without shots there is no accuracy or efficiency.
+- **The average life of a group** is the time played / the lives, so a match with many short lives weighs more than one with a single long life.
+- **Every figure says how many matches it covers**, as older ones lack many values.
 
-Some figures therefore differ from the workbook's, where a sheet adds vehicles to the kills or averages the ratios of single matches.
+Some figures therefore differ from the workbook's, where a sheet adds vehicles to the kills, averages the ratios of single matches, or shows zero for a value never recorded.
 
 ### Clans
 

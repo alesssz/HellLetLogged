@@ -44,16 +44,22 @@ export function matchTimeOf({ deaths, averageLife }: Partial<Match>): number | n
   return typeof deaths === 'number' && typeof averageLife === 'number' ? (deaths + 1) * averageLife : null
 }
 
+/** What efficiency divides by the shots fired. */
+export function killsAndVehiclesOf({ infantryKills, vehicleKills }: Match): number | null {
+  return vehicleKills === null ? null : infantryKills + vehicleKills
+}
+
 /** As the workbook has them: `won` or `lost` is 1, the other empty. What needs a missing value is missing. */
 export function calculatedOf(match: Match, roles: Lists['role']) {
-  const { vehicleKills, shotsFired } = match
+  const { shotsFired } = match
+  const killed = killsAndVehiclesOf(match)
   const won = isWon(match.result)
   return {
     category: kindOf(roles, match.role) ?? null,
     totalScore: totalScoreOf(match),
     won: won ? 1 : null,
     lost: won ? null : 1,
-    efficiency: vehicleKills === null || shotsFired === null ? null : shotsFired && (match.infantryKills + vehicleKills) / shotsFired,
+    efficiency: killed === null || shotsFired === null ? null : shotsFired && killed / shotsFired,
     matchTime: matchTimeOf(match),
   }
 }
