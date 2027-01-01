@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { use, useEffect, useState, type ReactNode } from 'react'
 import { Loading } from '@/components/access-pages'
 import { Cover } from '@/components/cover'
+import { Figures } from '@/components/figures'
 import { Landscape } from '@/components/landscape'
 import { ComparedWith, StoodOut, Unusual } from '@/components/match-comparison'
 import { MatchEditor } from '@/components/match-editor'
@@ -14,7 +15,6 @@ import { MatchSections } from '@/components/match-sections'
 import { Message } from '@/components/message'
 import { PageBar } from '@/components/page-bar'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Unsaved } from '@/components/unsaved'
 import { api } from '@/lib/auth'
 import { compare, FEW, fieldOf, similarTo, usualCriteria, type Criterion } from '@/lib/comparison'
@@ -98,11 +98,11 @@ function MatchDetail({ match, numbers, history, onChange }: { match: Match, numb
       <MatchCover values={values} />
       <div className="mx-auto flex w-full max-w-(--page) flex-col gap-7.5 px-4 pt-5 pb-10 sm:gap-10 sm:px-7 sm:pt-7 sm:pb-16">
         {!editing && <Message success={saved ? 'Saved' : null} />}
-        <Figures values={values} match={editing ? undefined : match} others={others}>
+        <MatchFigures values={values} match={editing ? undefined : match} others={others}>
           {history.matches && others
             ? <ComparedWith {...{ match, others, same }} matches={history.matches} chosen={chosen !== undefined} onChange={setChosen} />
             : <p>{history.error ? `No comparison with your other matches. ${history.error}` : 'Comparing with your other matches…'}</p>}
-        </Figures>
+        </MatchFigures>
         {editing
           ? (
               <MatchEditor
@@ -139,8 +139,7 @@ function MatchCover({ values: { match, date, map, role, type, party, result } }:
   )
 }
 
-/** What matters most of a match. */
-function Figures({ values, match, others, children }: {
+function MatchFigures({ values, match, others, children }: {
   values: Values
   /** Unless it is being edited: it has no averages then. */
   match?: Match
@@ -157,28 +156,20 @@ function Figures({ values, match, others, children }: {
     ['Total score', formatInput('totalScore', values.totalScore), 'totalScore'],
   ]
   return (
-    <Card className="sm:px-8 sm:pt-8 sm:pb-6">
-      <div className="grid grid-cols-2 gap-y-4 sm:grid-cols-5">
-        {figures.map(([name, figure, id]) => {
-          const comparison = match && others ? compare(match, others, id) : null
-          return (
-            <div key={name} className="border-border px-4 max-sm:nth-[even]:border-l sm:px-5.5 sm:first:pl-0 sm:not-first:border-l">
-              <dl>
-                <dt className="text-muted-foreground">{name}</dt>
-                <dd className="font-display text-[54px]/none font-bold">{figure}</dd>
-              </dl>
-              {match && (
-                <p className="mt-2.5 min-h-6 text-base/6 text-muted-foreground">
-                  <Unusual comparison={comparison} />
-                  {comparison && `average ${formatAverage(fieldOf(id), comparison.usual)}`}
-                </p>
-              )}
-            </div>
-          )
-        })}
-      </div>
-      {match && <div className="mt-6 flex items-center justify-between gap-x-6 border-t border-border pt-4.5 text-base/snug text-muted-foreground sm:mt-7 sm:pt-5">{children}</div>}
-    </Card>
+    <Figures
+      figures={figures.map(([name, figure, id]) => {
+        const comparison = match && others ? compare(match, others, id) : null
+        const note = match && (
+          <p className="mt-2.5 min-h-6 text-base/6 text-muted-foreground">
+            <Unusual comparison={comparison} />
+            {comparison && `average ${formatAverage(fieldOf(id), comparison.usual)}`}
+          </p>
+        )
+        return { name, figure, note }
+      })}
+    >
+      {match && children}
+    </Figures>
   )
 }
 

@@ -1,6 +1,6 @@
 import { usualOf, type Comparable, type ListName, type Match } from '@hell-let-logged/shared'
 import type { Field } from './draft'
-import { typeOf } from './format'
+import { screenNameOf, typeOf } from './format'
 
 /** What a match can share with those it is compared with. */
 export const CRITERIA = ['map', 'type', 'role', 'party'] as const satisfies ListName[]
@@ -9,7 +9,7 @@ export type Criterion = typeof CRITERIA[number]
 /** In the order they are left out, when too few matches share them all. */
 const LESS_IMPORTANT: Criterion[] = ['party', 'type', 'map']
 /** An average of fewer matches says little. */
-const ENOUGH = 10
+export const ENOUGH = 10
 /** With fewer, no value can be told unusual. */
 export const FEW = 5
 /** How many of the others, out of one, an unusual value is beyond. */
@@ -60,6 +60,8 @@ export function comparableOf(field: Field): Comparable | null {
 
 /** How a figure is written. */
 export const fieldOf = (id: Comparable) => (id === 'killDeath' ? 'kdRatio' : id) as Field
+
+export const figureNameOf = (id: Comparable) => id === 'killDeath' ? 'K/D' : screenNameOf(fieldOf(id))
 
 export function compare(match: Match, others: Match[], id: Comparable): Comparison | null {
   const { value } = usualOf([match], id)

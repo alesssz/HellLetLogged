@@ -1,6 +1,6 @@
 import type { MatchSummary } from '@hell-let-logged/shared'
 import { expect, test } from 'vitest'
-import { choicesFor, NO_FILTERS, selectMatches, type Filters } from '../../src/lib/matches'
+import { choicesFor, filterMatches, NO_FILTERS, selectMatches, type Filters } from '../../src/lib/matches'
 
 const match = (number: number, changes: Partial<MatchSummary> = {}): MatchSummary => ({
   match: number, date: '2026-10-01', map: 'Kursk Day', type: 'Warfare', level: 90, party: 'USA', role: 'Medic', result: '3-2',
@@ -45,6 +45,12 @@ test('each choice says how many matches it would give with the other filters', (
   expect(choices('role', { role: ['Medic'], map: ['Kursk'] })).toEqual([['Crewman', 1], ['Medic', 1], ['Sniper', 1]])
   expect(choices('role', { time: ['Night'] })).toEqual([['Crewman', 1], ['Medic', 0], ['Sniper', 0]])
   expect(choices('server')).toEqual([['Iron Orchard #1', 1]])
+})
+
+test('some filters can be ignored, to compare a map with all the others', () => {
+  const filters = { ...NO_FILTERS, map: ['Kursk'], time: ['Night'], role: ['Medic', 'Crewman'] }
+  expect(filterMatches(matches, filters, [], TODAY).map(({ match }) => match)).toEqual([4])
+  expect(filterMatches(matches, filters, ['map', 'time'], TODAY).map(({ match }) => match)).toEqual([4, 3, 1])
 })
 
 test('each order is right, and the best K/D counts no deaths as one', () => {

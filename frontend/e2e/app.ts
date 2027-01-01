@@ -7,8 +7,10 @@ export async function signIn(page: Page, name: string, password = 'hellletlogged
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
+export const open = (page: Page, entry: string) => page.getByRole('banner').getByRole('link', { name: entry }).click()
+
 /** From the header: a page without matches yet has a second link. */
-export const openAdd = (page: Page) => page.getByRole('banner').getByRole('link', { name: 'Add matches' }).click()
+export const openAdd = (page: Page) => open(page, 'Add matches')
 
 export const review = (page: Page) => page.getByRole('button', { name: 'Review the match' }).click()
 

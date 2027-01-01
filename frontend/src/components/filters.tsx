@@ -1,6 +1,6 @@
 'use client'
 
-import { KINDS, kindOf, placeOf, timeOf, type MatchSummary } from '@hell-let-logged/shared'
+import { KINDS, kindOf, type MatchSummary } from '@hell-let-logged/shared'
 import { Accordion } from 'radix-ui'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import { choicesFor, plain, RECENT_PERIODS, type Filter, type Query } from '@/lib/matches'
@@ -28,7 +28,7 @@ const LINK = 'cursor-pointer text-base text-muted-foreground underline decoratio
 export function Filters({ matches, query, onChange }: {
   matches: MatchSummary[]
   query: Query
-  onChange: (filter: Filter, choices: string[]) => void
+  onChange: (changes: Partial<Query['filters']>) => void
 }) {
   const [open, setOpen] = useState('')
   const [server, setServer] = useState('')
@@ -37,7 +37,7 @@ export function Filters({ matches, query, onChange }: {
 
   const choices = (filter: Filter) => choicesFor(filter, matches, query)
   const toggle = (filter: Filter, value: string) =>
-    onChange(filter, filters[filter].includes(value) ? filters[filter].filter(other => other !== value) : [...filters[filter], value])
+    onChange({ [filter]: filters[filter].includes(value) ? filters[filter].filter(other => other !== value) : [...filters[filter], value] })
   /** What every button that picks a value shares: one without matches can only be taken away. */
   const picks = (filter: Filter, [value, count]: Choice): ComponentProps<'button'> => {
     const chosen = filters[filter].includes(value)
@@ -80,16 +80,13 @@ export function Filters({ matches, query, onChange }: {
       <>
         <div className="flex flex-wrap gap-1.5">{chips('time', choices('time'))}</div>
         <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2.5">
-          {choices('map').map(([place, count]) => {
-            const maps = lists.map.map(({ name }) => name).filter(name => placeOf(name) === place)
-            return (
-              <button key={place} title={place} className="group min-w-0 cursor-pointer text-left text-sm/tight disabled:cursor-default disabled:opacity-40" {...picks('map', [place, count])}>
-                <Landscape map={maps.find(name => timeOf(name) === 'Day') ?? maps[0] ?? place} loading="lazy" className="mb-1 h-14 w-full rounded-lg outline-primary group-enabled:group-hover:brightness-115 group-aria-pressed:outline-3" />
-                <span className="block truncate group-aria-pressed:font-semibold group-aria-pressed:text-primary">{place}</span>
-                <span className="text-muted-foreground">{count}</span>
-              </button>
-            )
-          })}
+          {choices('map').map(([place, count]) => (
+            <button key={place} title={place} className="group min-w-0 cursor-pointer text-left text-sm/tight disabled:cursor-default disabled:opacity-40" {...picks('map', [place, count])}>
+              <Landscape map={place} loading="lazy" className="mb-1 h-14 w-full rounded-lg outline-primary group-enabled:group-hover:brightness-115 group-aria-pressed:outline-3" />
+              <span className="block truncate group-aria-pressed:font-semibold group-aria-pressed:text-primary">{place}</span>
+              <span className="text-muted-foreground">{count}</span>
+            </button>
+          ))}
         </div>
       </>
     ),
@@ -104,7 +101,7 @@ export function Filters({ matches, query, onChange }: {
           <section key={category} aria-label={category} className="not-first:mt-3">
             <div className="flex gap-3 px-2 pb-1 text-base text-muted-foreground">
               <h4>{category}</h4>
-              {found.length > 1 && <button type="button" className={LINK} onClick={() => onChange('role', all ? others : [...others, ...names])}>{all ? 'None' : 'All'}</button>}
+              {found.length > 1 && <button type="button" className={LINK} onClick={() => onChange({ role: all ? others : [...others, ...names] })}>{all ? 'None' : 'All'}</button>}
             </div>
             {rows('role', found)}
           </section>
@@ -145,7 +142,7 @@ export function Filters({ matches, query, onChange }: {
                   type="button"
                   aria-label={`Clear ${title.toLowerCase()}`}
                   className="size-9 shrink-0 cursor-pointer rounded-full text-2xl/none text-primary hover:bg-raised"
-                  onClick={() => names.forEach(name => onChange(name, []))}
+                  onClick={() => onChange(Object.fromEntries(names.map(name => [name, []])))}
                 >
                   ×
                 </button>

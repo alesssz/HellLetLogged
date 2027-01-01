@@ -63,7 +63,7 @@ The workbook also holds a few values typed by hand that no match contains. Each 
 | Data | Used by |
 |---|---|
 | Level of each role, from 1 to 10, and the date it was reached | Progress |
-| Date the player started the game, and hours played | Progress, Overview |
+| Date the player started the game, and hours played | Progress |
 | Clan tags to follow | Opponents |
 
 ## Adding matches
@@ -193,16 +193,18 @@ Every analysis in the workbook has a place in the app. Sheets that show the same
 |---|---|---|
 | **Matches** | The list, with search and filters | `HLL Database` |
 | **Match page** | Every value of a match, beside the player's own [average](#the-page-of-a-match) in similar matches, stating how many it covers | `Match Analysis`, `Summary` for one match |
-| **Overview** | Totals, averages and wins, by month and by party, and pace of play | `Activity Overview`, `Summary` with its filters, the counts in `Stat & Records` |
+| **Overview** | Totals, averages and wins, by month, year, party, type and role | `Activity Overview`, `Summary` with its filters, the counts and charts in `Stat & Records` |
 | **Roles** | Totals and averages of each role | `Activity Overview`, the counts in `Stat & Records` |
 | **Maps** | Totals and averages of each map, its times of day together or apart | `Map Overview` |
-| **Trends** | Results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match; each role's latest month against its past average | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
+| **Trends** | Charts of results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match, each with its trend line; the share of the score from attack and from defence, and the player's share of the squad's; each role's latest month against its past average | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
 | **Records** | Best values ever, each with the one it beat, and a notice when a new match beats one | `Stat & Records` |
 | **Kill distance** | Longest kills and headshots by role, party and map, and how they spread over distance | `Rankings of Kill Distance` |
 | **To improve** | Pairs of map and role with a K/D of 1 or less, stating how many matches each covers | `Improvement Plan` |
 | **Opponents** | Nemeses and victims, by nickname and by clan | `Victim-Nemesis Pivot`, `Victim-Nemesis Analysis` |
 | **Servers** | Matches played on each server, and their share | `Presence on Servers` |
-| **Progress** | Level of each role, and the days it took to reach it | `Roles Ach` |
+| **Progress** | Level of each role, and the days it took to reach it; hours played, in all and a day | `Roles Ach`, the pace of play in `Activity Overview` |
+
+The workbook also estimates how many matches were played before the first recorded, as if the pace had always been the same. The app does not: nothing says it was.
 
 The last sheet, `Tabs`, holds the lists of maps, types, roles and parties, which the administrator keeps in the app.
 
@@ -213,7 +215,14 @@ Matches, Overview, Roles, Maps and Trends share the same filters, each with any 
 - **Role:** single roles, or a whole category at once.
 - **Party, type and server.**
 
-Each choice shows how many matches it would leave, given the other filters.
+Each choice shows how many matches it would leave, given the other filters. What is chosen in an analysis holds in the others, and not in Matches.
+
+### Overview, roles and maps
+
+- **Overview** has five large figures, the matches of each month as bars, won and lost, a table that splits the matches by party, type, role, year or month, then every total and average in the sections of the game's screen.
+- **Choosing a month or a year**, in the chart or in the table, turns the whole page into its figures, and the chart dims the others. On a phone the bars are thin, and the table is the easier way.
+- **Roles and Maps** are rows, in order of the figure the player chooses, which stands out on each. A row opens on its averages beside those of all the roles, or maps, and leads to its matches, already filtered.
+- **Fewer than 10 matches** say little: unless the order is by matches, those roles and maps are listed apart, at the end.
 
 ### Rules of calculation
 
@@ -242,15 +251,16 @@ Dark, in the colours of the game. Landscapes drawn for the app stand for the map
 |---|---|
 | Matches | Matches, each opening its page |
 | Stats | Overview, Trends, To improve, Progress |
-| Roles and maps | Roles, Maps, Servers, Lists |
+| Roles and maps | Roles, Maps, Servers |
 | Records | Best values, Kill distance |
 | Opponents | Opponents |
+| Lists | The names the app accepts, apart from the statistics on them |
 | Account, under the player's initial | Members, Export, Profile, Allowlist, Sign out |
 
-- **On a PC** the entries are in a bar at the top, those with several sections as drop-down menus, beside a button to add matches. A bar rather than a side menu: the entries are few, and tables need the width.
-- **On a phone** the same five entries are at the bottom of the screen.
-- **The sections of an entry are also tabs** at the top of each of its pages, so the others stay in sight.
-- **A section enters the menu once it exists.** The menu never leads to an empty page. An entry with one section opens it directly: today Roles and maps opens Lists.
+- **On a PC** the entries are in a bar at the top, beside a button to add matches. A bar rather than a side menu: the entries are few, and tables need the width.
+- **On a phone or a tablet** the same entries are at the bottom of the screen.
+- **An entry opens its first section.** The others are tabs at the top of each of its pages, and only there.
+- **A section enters the menu once it exists.** The menu never leads to an empty page.
 
 ### Colours
 
@@ -273,7 +283,7 @@ Won and lost are always written as well: colour alone never carries the meaning.
 ### Pages
 
 - Every page keeps its content in the same centred column, aligned to the left. Landscapes fill the whole width, a form beside a screenshot takes more of it, to keep the image readable, and a side panel stays on its left, below the title.
-- **The side panel** holds what chooses the content of the page: the filters of the matches, the four lists of Roles and maps. On a phone the filters open from the bottom of the screen, and the lists are tabs below the title.
+- **The side panel** holds what chooses the content of the page: the filters of the matches and of the analyses, or which of the four lists to show. On a phone the filters open from the bottom of the screen, with a button beside the title, and the lists are tabs below it.
 - **A page opened from another** has a bar below the menu, always in sight: on the left the way back, with the name of where it leads, on the right what can be done with the page. Those in a menu have none. Steps within a page, such as editing, are cancelled beside their own button to save.
 - **A question before losing something** has the landscape of what it is about, and in yellow the answer that loses nothing.
 - **A page starts with its title**, and a line that explains it when it needs one. Matches, list entries and people are rows of the same kind: picture, name, detail, and on the right a result or an action.
@@ -281,7 +291,7 @@ Won and lost are always written as well: colour alone never carries the meaning.
 - The matches are loaded once, then searched, filtered and sorted in the browser. The list shows a few at a time. Search, filters and order stay as they are when the player opens a match and comes back.
 - Filters, and the values of a match, are in sections, all closed at first, that open one at a time. Each closed one says what matters in it.
 - **Drop-down menus and the calendar of a date** are the app's own, never the browser's, and work with the keyboard too.
-- Wide tables split their columns into groups, shown one at a time.
+- On a phone a table keeps only the columns that matter most.
 - A missing value is a dash, and the page says why.
 
 ## Accounts and permissions
@@ -304,7 +314,7 @@ HellLetLogged/
 
 | Part | Technology |
 |---|---|
-| Interface | Next.js, Tailwind, shadcn/ui, Recharts |
+| Interface | Next.js, Tailwind, shadcn/ui |
 | Backend | Express |
 | Database and sign-in | Supabase (Postgres and Auth) |
 | OCR | Tesseract.js, in the browser |
