@@ -16,8 +16,32 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # A merge carries the files its branch was tested with, unless main had moved on meanwhile:
+  # only then, or when started by hand, are the checks run again on main.
+  already-tested:
+    name: Already tested before the merge
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tested: ${{ steps.compare.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # The branch's last commit is the second parent of the merge.
+      - id: compare
+        run: |
+          if git rev-parse --quiet --verify 'HEAD^2' && git diff --quiet 'HEAD^2' HEAD; then
+            echo "tested=true" >> "$GITHUB_OUTPUT"
+          fi
+
   quality:
     name: Types, lint and unit tests
+    needs: already-tested
+    # Without !cancelled(), a skipped already-tested would skip this job too, on every branch.
+    if: ${{ !cancelled() && needs.already-tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,6 +55,8 @@ jobs:
 
   database-and-browser:
     name: Database and browser tests
+    needs: already-tested
+    if: ${{ !cancelled() && needs.already-tested.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -44,16 +70,6 @@ jobs:
       # Supabase's ports (55321-55323) sit: above them, the two never meet.
       - name: Keep outgoing connections off Supabase's ports
         run: sudo sysctl -w net.ipv4.ip_local_port_range="56000 65000"
-      - name: Start local Supabase
-        run: pnpm exec supabase start -x studio,postgres-meta
-      - run: pnpm env:local
-
-      - run: pnpm db:lint
-      - name: Generated types match the migrations
-        run: pnpm db:types && git diff --exit-code backend/src/database.types.ts
-      - run: pnpm test:db
-      - run: pnpm test:api
-
       - name: Playwright version
         id: playwright
         run: echo "version=$(pnpm --filter @hell-let-logged/frontend exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
@@ -61,7 +77,19 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - run: pnpm --filter @hell-let-logged/frontend exec playwright install --with-deps --only-shell chromium
+      # Both mostly wait for downloads, so they run together.
+      - name: Start local Supabase and install the browser
+        run: |
+          pnpm --filter @hell-let-logged/frontend exec playwright install --with-deps --only-shell chromium &
+          pnpm exec supabase start -x studio,postgres-meta
+          wait $!
+      - run: pnpm env:local
+
+      - run: pnpm db:lint
+      - name: Generated types match the migrations
+        run: pnpm db:types && git diff --exit-code backend/src/database.types.ts
+      - run: pnpm test:db
+      - run: pnpm test:api
       - run: pnpm test:e2e
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

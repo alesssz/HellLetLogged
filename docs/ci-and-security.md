@@ -8,9 +8,12 @@ What GitHub checks on every push, the settings that protect the repository, and 
 |---|---|---|
 | [`ci.yml`](../.github/workflows/ci.yml), *Types, lint and unit tests* | every push, to any branch | `pnpm check`, and the tests of the merge script and of the commit hook |
 | [`ci.yml`](../.github/workflows/ci.yml), *Database and browser tests* | every push, to any branch | On a fresh local Supabase: its own checks (`pnpm db:lint`), the generated types against the migrations, the permission tests, the API tests, and the production build in a browser |
+| [`ci.yml`](../.github/workflows/ci.yml), *Already tested before the merge* | every push to `main` | Skips the two jobs above when the merge carries the same files its branch was tested with. They run again when `main` had moved on meanwhile |
 | [`audit.yml`](../.github/workflows/audit.yml) | Mondays, and when the dependencies change | `pnpm audit`: any advisory fails the run. The job summary lists the outdated packages |
 | [`dependabot.yml`](../.github/dependabot.yml) | Mondays | One pull request updating the pinned GitHub Actions. npm packages are updated by hand |
 | CodeQL, default setup (no file) | on `main`, and weekly | Static analysis; findings open alerts under **Security** |
+
+The browser tests run four files at a time. A file that saves matches has a test user of its own, so that none finds the data of another.
 
 The screenshots in `private/` are not in the repository, so the reader's accuracy on them (`pnpm ocr:measure`) is measured only by hand.
 

@@ -22,11 +22,13 @@ async function remove(token: string, rows: string) {
   if (!ok) throw new Error(`These cannot be deleted: ${rows}`)
 }
 
-/** Deletes everything the tests' own user has. Row Level Security keeps it to them. */
-export async function emptyTester(): Promise<void> {
-  const token = await signIn('tester')
+/** Deletes everything one of the tests' own users has. Row Level Security keeps it to them. */
+export async function empty(name: 'tester' | 'importer'): Promise<void> {
+  const token = await signIn(name)
   for (const table of ['matches', 'role_levels', 'clan_tags', 'player_progress']) await remove(token, `${table}?user_id=not.is.null`)
 }
+
+export const emptyTester = () => empty('tester')
 
 /** Deletes the maps the tests add, all called Atlantis, once no match has them. */
 export async function removeAtlantis(): Promise<void> {

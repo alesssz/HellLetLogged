@@ -1,14 +1,15 @@
 import { MAX_WORKBOOK_BYTES } from '@hell-let-logged/shared'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { emptyTester } from '../../backend/test/local'
+import { empty } from '../../backend/test/local'
 import { day, workbook, type Row } from '../../backend/test/workbook'
-import { pick, signIn } from './app'
+import { openAdd, pick, signIn } from './app'
 
-test.beforeAll(emptyTester)
-test.afterAll(emptyTester)
+// Not the user of record.test.ts, which runs at the same time.
+const clean = () => empty('importer')
+test.beforeAll(clean)
+test.afterAll(clean)
 test.describe.configure({ mode: 'serial' })
 
-const openAdd = (page: Page) => page.getByRole('banner').getByRole('link', { name: 'Add matches' }).click()
 const choosing = (page: Page, buffer: Buffer) => page.getByLabel('Import from Excel').setInputFiles({ name: 'matches.xlsx', mimeType: '', buffer })
 
 const ROWS: Row[] = [
@@ -19,7 +20,7 @@ const ROWS: Row[] = [
 ]
 
 test('a date can be kept as written, and a file dropped on the page', async ({ page }) => {
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   await openAdd(page)
   const file = [...await workbook(['2026-10-07', '2026-10-08', '2026-09-10', '2026-10-10'].map(date => ({ Date: day(date) })))]
   const dataTransfer = await page.evaluateHandle((bytes) => {
@@ -31,11 +32,11 @@ test('a date can be kept as written, and a file dropped on the page', async ({ p
   await page.getByRole('radio', { name: '10 September 2026' }).check()
   await page.getByRole('button', { name: 'Import 4 matches' }).click()
   await expect(page.getByRole('status')).toContainText('4 matches imported, from 10 September 2026 to 10 October 2026')
-  await emptyTester()
+  await clean()
 })
 
 test('the history is previewed, imported and listed', async ({ page }) => {
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   await expect(page.getByRole('heading', { name: 'No matches yet' })).toBeVisible()
   await openAdd(page)
   await choosing(page, await workbook(ROWS, { beside: true }))
@@ -57,7 +58,7 @@ test('the history is previewed, imported and listed', async ({ page }) => {
 })
 
 test('the same file again adds nothing', async ({ page }) => {
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   await openAdd(page)
   await choosing(page, await workbook(ROWS, { beside: true }))
   await expect(page.getByText('Nothing new here')).toBeVisible()
@@ -67,7 +68,7 @@ test('the same file again adds nothing', async ({ page }) => {
 test('every page shares one column on a wide screen', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1000 })
   const left = async (title: string) => (await page.getByRole('heading', { name: title }).boundingBox())?.x
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
   const column = await left('Your matches')
   for (const [path, title] of [['/matches/new', 'Add your matches'], ['/lists', 'Maps'], ['/allowlist', 'Allowlist']] as const) {
@@ -79,7 +80,7 @@ test('every page shares one column on a wide screen', async ({ page }) => {
 
 test('pages opened from another lead back from the same place', async ({ page }) => {
   const matches = page.getByRole('link', { name: '← Your matches' })
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
   await expect(page.getByText('← ')).toHaveCount(0)
   await page.goto('/export')
@@ -106,7 +107,7 @@ test('pages opened from another lead back from the same place', async ({ page })
 const filters = (page: Page) => page.getByRole('complementary', { name: 'Filters' })
 
 test('matches are searched, filtered and sorted', async ({ page }) => {
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   const matches = page.getByRole('listitem')
   await expect(filters(page).getByRole('button', { expanded: true })).toHaveCount(0)
   const top = async (part: Locator) => (await part.boundingBox())?.y
@@ -132,7 +133,7 @@ test('matches are searched, filtered and sorted', async ({ page }) => {
 })
 
 test('a category, a year and a server are chosen', async ({ page }) => {
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   const matches = page.getByRole('listitem')
   await filters(page).getByRole('button', { name: 'Role Any' }).click()
   const recon = filters(page).getByRole('region', { name: 'Recon' })
@@ -156,7 +157,7 @@ test('a category, a year and a server are chosen', async ({ page }) => {
 })
 
 test('the filters are still there after opening a match', async ({ page }) => {
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   const matches = page.getByRole('listitem')
   await filters(page).getByRole('button', { name: 'Map Any' }).click()
   await filters(page).getByRole('button', { name: 'Foy 1' }).click()
@@ -178,7 +179,7 @@ test('the filters are still there after opening a match', async ({ page }) => {
 
 test('on a phone the filters open over the matches', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   await expect(filters(page)).toBeHidden()
   await page.getByRole('button', { name: 'Filters' }).click()
   const sheet = page.getByRole('dialog', { name: 'Filters' })
@@ -191,7 +192,7 @@ test('on a phone the filters open over the matches', async ({ page }) => {
 })
 
 test('names that are not in the lists come first, and their matches stay out', async ({ page }) => {
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   await openAdd(page)
   await choosing(page, await workbook([{ Match: 101, Map: 'Atlantis Day' }, { Match: 102, Map: 'Atlantis Day' }, { Match: 103 }]))
   await expect(page.getByRole('heading', { name: '1 name not in the lists' })).toBeVisible()
@@ -200,7 +201,7 @@ test('names that are not in the lists come first, and their matches stay out', a
 })
 
 test('a file that cannot be imported is explained', async ({ page }) => {
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   await openAdd(page)
   await choosing(page, Buffer.from('x'))
   await expect(page.getByRole('alert').filter({ hasText: 'not an Excel workbook' })).toBeVisible()
@@ -213,7 +214,7 @@ test('a file that cannot be imported is explained', async ({ page }) => {
 test('matches and import fit a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-  await signIn(page, 'tester')
+  await signIn(page, 'importer')
   await expect(page.getByRole('listitem').first()).toBeVisible()
   expect(await overflow()).toBe(0)
   await openAdd(page)
@@ -223,8 +224,8 @@ test('matches and import fit a phone', async ({ page }) => {
 })
 
 test('a match recorded before the history leaves it its number', async ({ page }) => {
-  await emptyTester()
-  await signIn(page, 'tester')
+  await clean()
+  await signIn(page, 'importer')
   const importing = async (rows: Row[]) => {
     await openAdd(page)
     await choosing(page, await workbook(rows))
@@ -254,8 +255,8 @@ test('a match recorded before the history leaves it its number', async ({ page }
 })
 
 test('a match being entered waits for an import, and takes the next number after it', async ({ page }) => {
-  await emptyTester()
-  await signIn(page, 'tester')
+  await clean()
+  await signIn(page, 'importer')
   await openAdd(page)
   await page.getByRole('button', { name: 'Enter by hand' }).click()
   await expect(page.getByLabel('Match', { exact: true })).toHaveValue('1')
