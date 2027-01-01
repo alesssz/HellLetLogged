@@ -170,8 +170,9 @@ The figures of each point are checked against the workbook's sheets: a differenc
 - *Check:* against `Stat & Records` and `Rankings of Kill Distance`.
 
 **5.6 To improve**
-- Pairs of map and role with a K/D of 1 or less, and the matches each covers.
-- *Check:* the pairs equal those of `Improvement Plan`.
+- Pairs of map and role whose K/D is clearly below the usual one of the role, with that of the latest 10 matches.
+- Pairs with a K/D of 1 or less, and the matches each covers.
+- *Check:* the pairs with a K/D of 1 or less equal those of `Improvement Plan`.
 
 **5.7 Opponents**
 - Rankings of nemeses and victims by nickname, with matches and kills.

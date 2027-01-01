@@ -199,7 +199,7 @@ Every analysis in the workbook has a place in the app. Sheets that show the same
 | **Maps** | Totals and averages of each map, its times of day together or apart | `Map Overview` |
 | **Trends** | Charts of results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match, each with its trend line; the share of the score from attack and from defence, and the player's share of the squad's; each role's latest matches beside those before | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
 | **Records** | Best values ever, each with the one it beat, and a notice when a new match beats one; longest kills and headshots by role, party and map, and how they spread over distance | `Stat & Records`, `Rankings of Kill Distance` |
-| **To improve** | Pairs of map and role with a K/D of 1 or less, stating how many matches each covers | `Improvement Plan` |
+| **To improve** | Pairs of map and role whose K/D is clearly below the usual one of the role, and those with a K/D of 1 or less, stating how many matches each covers | `Improvement Plan` |
 | **Opponents** | Nemeses and victims, by nickname and by clan | `Victim-Nemesis Pivot`, `Victim-Nemesis Analysis` |
 | **Servers** | Matches played on each server, and their share | `Presence on Servers` |
 | **Progress** | Level of each role, and the days it took to reach it; hours played, in all and a day | `Roles Ach`, the pace of play in `Activity Overview` |
@@ -208,7 +208,7 @@ The workbook also estimates how many matches were played before the first record
 
 The last sheet, `Tabs`, holds the lists of maps, types, roles and parties, which the administrator keeps in the app.
 
-Matches, Overview, Roles, Maps, Trends and Records share the same filters, each with any number of choices:
+Matches, Overview, Trends, To improve, Roles, Maps and Records share the same filters, each with any number of choices:
 
 - **Period:** a year, or the last 30 days, 90 days or 12 months.
 - **Map:** the place and the time of day, chosen apart.
@@ -242,6 +242,14 @@ Each choice shows how many matches it would leave, given the other filters. What
 - **Each record opens its match,** which leads back to the records as they were left.
 - **With a filter,** they are the records of a role, a map or a year.
 - **The game gives one distance for a match,** that of its longest kill. It can be zero in a match with kills: those matches are counted apart.
+
+### To improve
+
+- **The usual K/D of a role on a map** is the one the player has with the same role on all the other maps. A fixed threshold would hide a weak map in a strong role.
+- **A pair is listed only when it is clearly below,** by more than twice its margin of error, as for a trend. Both sides need at least 10 matches, and the times of day of a place count together.
+- **The latest 10 matches** beside it tell whether the gap is still there.
+- **The pairs with a K/D of 1 or less** are listed apart, each time of day on its own, as in the workbook. They need no minimum, so many cover a single match.
+- **Each pair opens its matches,** already filtered. With a map chosen, its usual K/D still comes from the others.
 
 ### Rules of calculation
 

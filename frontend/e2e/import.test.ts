@@ -1,7 +1,8 @@
-import { MAX_WORKBOOK_BYTES } from '@hell-let-logged/shared'
+import { MAX_WORKBOOK_BYTES, toTable } from '@hell-let-logged/shared'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { empty } from '../../backend/test/local'
 import { day, workbook, type Row } from '../../backend/test/workbook'
+import { match } from '../../shared/test/match'
 import { open, openAdd, pick, signIn } from './app'
 
 // Not the user of record.test.ts, which runs at the same time.
@@ -322,6 +323,35 @@ test('the records lead to their matches, and follow the filters', async ({ page 
   await page.getByRole('link', { name: '← Records' }).click()
   await expect(page.getByRole('button', { name: /^Worst/ })).toHaveAttribute('aria-expanded', 'true')
   await expect(filters(page).getByRole('button', { name: 'Role Sniper' })).toBeVisible()
+})
+
+test('the pairs of map and role to improve lead to their matches', async ({ page }) => {
+  const on = (map: string, infantryKills: number, changes = {}) => Array.from({ length: 10 }, () => match({ map, infantryKills, deaths: 10, ...changes }))
+  const matches = [...on('Kursk Day', 20), ...on('Foy Day', 12), match({ map: 'Foy Night', role: 'Sniper', infantryKills: 3, deaths: 4 })]
+  await page.route('**/api/matches/all', route => route.fulfill({ json: toTable(matches.map((played, index) => ({ ...played, match: index + 1 }))) }))
+  await signIn(page, 'importer')
+  await open(page, 'Stats')
+  await page.getByRole('navigation', { name: 'Stats' }).getByRole('link', { name: 'To improve' }).click()
+  await expect(page.getByRole('status')).toHaveText('21 matches')
+  await expect(page.getByRole('row', { name: 'Foy Medic 10 1.20 2.00 1.20' })).toBeVisible()
+  await expect(page.getByRole('row', { name: /^Kursk/ })).toHaveCount(0)
+  await expect(page.getByRole('row', { name: 'Foy Night Sniper 1 3 4 0.75' })).toBeVisible()
+
+  await page.setViewportSize({ width: 360, height: 740 })
+  await expect(page.getByRole('row', { name: 'Foy Medic, 10 matches 1.20 2.00 1.20' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  await page.setViewportSize({ width: 1280, height: 740 })
+
+  await filters(page).getByRole('button', { name: 'Map Any' }).click()
+  await filters(page).getByRole('button', { name: 'Foy 11' }).click()
+  await expect(page.getByRole('row', { name: 'Foy Medic 10 1.20 2.00 1.20' })).toBeVisible()
+  await page.getByRole('link', { name: 'Foy Night Sniper' }).click()
+  await expect(page.getByText('1 match, 0% won')).toBeVisible()
+  for (const chosen of ['Map Foy +1', 'Role Sniper']) await expect(filters(page).getByRole('button', { name: chosen })).toBeVisible()
+  await page.goBack()
+  await filters(page).getByRole('button', { name: 'Role Any' }).click()
+  await filters(page).getByRole('button', { name: 'Sniper 1' }).click()
+  await expect(page.getByText(/^No role has at least 10 matches on a map/)).toBeVisible()
 })
 
 test('matches, analyses and import fit a phone', async ({ page }) => {

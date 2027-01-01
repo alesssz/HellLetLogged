@@ -16,7 +16,7 @@ interface Entry {
 
 const ENTRIES: Entry[] = [
   { name: 'Matches', icon: 'M4 6h16M4 12h16M4 18h10', pages: [{ href: '/matches', name: 'Matches' }] },
-  { name: 'Stats', icon: 'M4 20v-9M10 20V4M16 20v-6M21 20H3', pages: [{ href: '/overview', name: 'Overview' }, { href: '/trends', name: 'Trends' }] },
+  { name: 'Stats', icon: 'M4 20v-9M10 20V4M16 20v-6M21 20H3', pages: [{ href: '/overview', name: 'Overview' }, { href: '/trends', name: 'Trends' }, { href: '/to-improve', name: 'To improve' }] },
   { name: 'Roles and maps', short: 'Roles', icon: 'M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4ZM9 4v13M15 7v13', pages: [{ href: '/roles', name: 'Roles' }, { href: '/maps', name: 'Maps' }] },
   { name: 'Records', icon: 'M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v5M8 20h8', pages: [{ href: '/records', name: 'Records' }] },
   { name: 'Lists', icon: 'm4 6 1.5 1.5L8 5M4 13l1.5 1.5L8 12M4 20l1.5 1.5L8 19M12 6h8M12 13h8M12 20h8', pages: [{ href: '/lists', name: 'Lists' }] },
@@ -60,7 +60,7 @@ export function PageTabs() {
           key={href}
           href={href}
           aria-current={pathname === href ? 'page' : undefined}
-          className="rounded-lg px-4.5 py-1.5 text-center font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-raised aria-[current=page]:text-primary max-sm:flex-1"
+          className="rounded-lg px-4.5 py-1.5 whitespace-nowrap text-center font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-raised aria-[current=page]:text-primary max-sm:flex-auto max-sm:px-2"
         >
           {name}
         </Link>
