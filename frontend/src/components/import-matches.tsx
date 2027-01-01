@@ -147,7 +147,7 @@ function Findings({ report: { unlisted, suspiciousDates, refused, differences, b
           <h2 className="font-display text-[26px]/[1.1] font-bold">{`${formatCount(unlisted.length, 'name')} not in the lists`}</h2>
           <p className="mt-1 text-muted-foreground">
             {'Their matches are left out. Correct a typo in the workbook, or have the name added to the lists, and choose the workbook again. '}
-            {profile.isAdmin && <Link href="/lists" className="text-primary underline">Open Roles and maps</Link>}
+            {profile.isAdmin && <Link href="/lists" className="text-primary underline">Open Lists</Link>}
           </p>
           <ul className="mt-3">
             {unlisted.map(({ list, name, matches }) => (

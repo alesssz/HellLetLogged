@@ -11,8 +11,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <BarPlace value={bar}>
       <div className="sticky top-0 z-10 bg-background">
-        <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:gap-6 sm:px-7">
-          <Link href="/" aria-label="Hell Let Logged"><Logo /></Link>
+        <header className="flex items-center gap-3 border-b border-border px-4 py-3 sm:gap-6 sm:px-7">
+          <Link href="/" aria-label="Hell Let Logged" className="mr-auto"><Logo /></Link>
           <MainNav />
           <Link href="/matches/new" aria-label="Add matches" className={buttonVariants({ className: 'max-sm:w-11.5 max-sm:px-0' })}>
             <span aria-hidden className="text-2xl/none sm:hidden">+</span>

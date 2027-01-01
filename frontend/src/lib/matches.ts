@@ -46,24 +46,28 @@ export const SORTS = Object.keys(ORDERS) as Sort[]
 
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-function find(matches: MatchSummary[], { search, filters }: Query, today: Date, ignored?: Filter): MatchSummary[] {
+/** Those that fit every filter but the ignored ones. */
+export function filterMatches<M extends MatchSummary>(matches: M[], filters: Filters, ignored: Filter[] = [], today = new Date()): M[] {
+  const active = FILTERS.filter(filter => !ignored.includes(filter) && filters[filter].length)
+  return matches.filter(match => active.every(filter => VALUES[filter](match, today).some(value => filters[filter].includes(value))))
+}
+
+function searchMatches(matches: MatchSummary[], search: string): MatchSummary[] {
   const words = plain(search).split(/\s+/).filter(Boolean)
-  const active = FILTERS.filter(filter => filter !== ignored && filters[filter].length)
   return matches.filter((match) => {
-    if (!active.every(filter => VALUES[filter](match, today).some(value => filters[filter].includes(value)))) return false
     const text = plain([match.map, match.role, match.server, match.nemesis, match.victim].join(' '))
     return words.every(word => text.includes(word))
   })
 }
 
 export function selectMatches(matches: MatchSummary[], query: Query, sort: Sort, today = new Date()): MatchSummary[] {
-  return find(matches, query, today).toSorted(ORDERS[sort])
+  return searchMatches(filterMatches(matches, query.filters, [], today), query.search).toSorted(ORDERS[sort])
 }
 
 /** What a filter can choose, each with the matches it would give beside the other filters: the most first. */
 export function choicesFor(filter: Filter, matches: MatchSummary[], query: Query, today = new Date()): [value: string, count: number][] {
   const values = (match: MatchSummary) => VALUES[filter](match, today)
   const counts = new Map(matches.flatMap(values).map(value => [value, 0]))
-  for (const value of find(matches, query, today, filter).flatMap(values)) counts.set(value, (counts.get(value) ?? 0) + 1)
+  for (const value of searchMatches(filterMatches(matches, query.filters, [filter], today), query.search).flatMap(values)) counts.set(value, (counts.get(value) ?? 0) + 1)
   return [...counts].toSorted(([a, first], [b, second]) => second - first || a.localeCompare(b))
 }

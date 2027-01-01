@@ -38,6 +38,11 @@ export function formatDate(date: string, options: Intl.DateTimeFormatOptions = {
     .replace(',', '')
 }
 
+/** A year, such as `2022`, or a month, such as `2022-08`. */
+export function formatPeriod(period: string): string {
+  return period.length === 4 ? period : formatDate(`${period}-01`, { day: undefined, month: 'short' })
+}
+
 export function formatList(items: string[]): string {
   return new Intl.ListFormat('en-GB').format(items)
 }
@@ -70,12 +75,12 @@ export function formatValue(field: Field, value: string | number | null): string
   }
 }
 
-/** An average, with a decimal where the values have none and are small. */
+/** An average, with decimals where the values have none and are small. */
 export function formatAverage(field: Field, value: number): string {
   switch (typeOf(field)) {
     case 'percent': return `${(value * 100).toFixed(1)}%`
     case 'ratio': return formatValue(field, value)
-    case 'count': return value && value < 100 ? value.toFixed(1) : formatNumber(Math.round(value))
+    case 'count': return value && value < 100 ? value.toFixed(value < 1 ? 2 : 1) : formatNumber(Math.round(value))
     default: return formatValue(field, Math.round(value))
   }
 }

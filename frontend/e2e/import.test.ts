@@ -2,7 +2,7 @@ import { MAX_WORKBOOK_BYTES } from '@hell-let-logged/shared'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { empty } from '../../backend/test/local'
 import { day, workbook, type Row } from '../../backend/test/workbook'
-import { openAdd, pick, signIn } from './app'
+import { open, openAdd, pick, signIn } from './app'
 
 // Not the user of record.test.ts, which runs at the same time.
 const clean = () => empty('importer')
@@ -71,7 +71,7 @@ test('every page shares one column on a wide screen', async ({ page }) => {
   await signIn(page, 'importer')
   await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
   const column = await left('Your matches')
-  for (const [path, title] of [['/matches/new', 'Add your matches'], ['/lists', 'Maps'], ['/allowlist', 'Allowlist']] as const) {
+  for (const [path, title] of [['/matches/new', 'Add your matches'], ['/overview', 'Overview'], ['/roles', 'Roles'], ['/maps', 'Maps'], ['/lists', 'List of maps'], ['/allowlist', 'Allowlist']] as const) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
     expect(await left(title)).toBe(column)
@@ -177,6 +177,69 @@ test('the filters are still there after opening a match', async ({ page }) => {
   await expect(matches).toHaveCount(1)
 })
 
+test('the overview adds up the matches, and those of a month alone', async ({ page }) => {
+  await signIn(page, 'importer')
+  await page.getByRole('link', { name: 'Stats' }).click()
+  const summary = page.getByRole('status')
+  const figure = (name: string) => page.getByRole('definition').nth(['Won', 'K/D', 'Kills a match', 'Deaths a match', 'Score a match'].indexOf(name))
+  await expect(summary).toHaveText('6 matches, 5 won and 1 lost, on 5 days from 26 September 2026 to 6 October 2026: 1.2 a day played.')
+  await expect(figure('Won')).toHaveText('83%')
+  await expect(figure('K/D')).toHaveText('2.67')
+  await expect(figure('Score a match')).toHaveText('–')
+
+  await page.getByRole('button', { name: 'Oct 2026, 3 matches, 2 won' }).click()
+  await expect(summary).toHaveText('Oct 2026: 3 matches, 2 won and 1 lost, on 2 days: 1.5 a day played.')
+  await expect(page.getByRole('row', { name: /^USA 3 67% 3\.33/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Combat' }).click()
+  await expect(page.getByText('Infantry kills5016.7')).toBeVisible()
+  await expect(page.getByText('Headshotsnot recorded––')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Month', exact: true }).click()
+  await page.getByRole('button', { name: 'Sept 2026', exact: true }).click()
+  await expect(figure('Won')).toHaveText('100%')
+  await filters(page).getByRole('button', { name: 'Role Any' }).click()
+  await filters(page).getByRole('button', { name: 'Sniper 1' }).click()
+  await expect(summary).toHaveText('1 match, 0 won and 1 lost, on 1 day: 1.0 a day played.')
+})
+
+test('roles and maps are put in order, opened, and lead to their matches', async ({ page }) => {
+  await signIn(page, 'importer')
+  const names = page.getByRole('listitem').getByRole('heading')
+  await open(page, 'Roles and maps')
+  await expect(names).toHaveText([/^Medic4 matches/, /^Sniper1 match/, /^Spotter1 match/])
+  await pick(page, 'Order by', 'Kills')
+  await expect(page.getByRole('heading', { name: 'Fewer than 10 matches' })).toBeVisible()
+  await expect(names).toHaveText([/^Sniper/, /^Medic/, /^Spotter/])
+  await page.getByRole('button', { name: 'Highest first' }).click()
+  await expect(names.last()).toContainText('Sniper')
+
+  await filters(page).getByRole('button', { name: 'Period Any' }).click()
+  await filters(page).getByRole('button', { name: '6 2026' }).click()
+  await page.getByRole('navigation', { name: 'Roles and maps' }).getByRole('link', { name: 'Maps' }).click()
+  await expect(names).toHaveText([/^Kursk/, /^Foy/])
+  await expect(filters(page).getByRole('button', { name: 'Period 2026' })).toBeVisible()
+  await page.getByRole('button', { name: 'Each time of day' }).click()
+  await page.getByRole('button', { name: 'Foy Night' }).click()
+  await expect(page.getByText('Kills30.013.3')).toBeVisible()
+  await page.getByRole('link', { name: 'See this match of Foy Night' }).click()
+
+  await expect(page.getByText('1 match, 0% won')).toBeVisible()
+  for (const chosen of ['Period 2026', 'Map Foy +1']) await expect(filters(page).getByRole('button', { name: chosen })).toBeVisible()
+  await page.goBack()
+  await expect(names).toHaveText([/^Kursk Day/, /^Foy Night/])
+})
+
+test('the analyses are empty without matches, and explain an error', async ({ page }) => {
+  await signIn(page, 'importer')
+  await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
+  await page.route('**/api/matches/all', route => route.fulfill({ json: { fields: [], rows: [] } }))
+  await page.goto('/roles')
+  await expect(page.getByRole('heading', { name: 'No matches yet' })).toBeVisible()
+  await page.route('**/api/matches/all', route => route.abort())
+  await page.goto('/overview')
+  await expect(page.getByRole('alert').filter({ hasText: 'The server cannot be reached' })).toBeVisible()
+})
+
 test('on a phone the filters open over the matches', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await signIn(page, 'importer')
@@ -211,11 +274,19 @@ test('a file that cannot be imported is explained', async ({ page }) => {
   await expect(page.getByRole('alert').filter({ hasText: 'Only screenshots and Excel workbooks' })).toBeVisible()
 })
 
-test('matches and import fit a phone', async ({ page }) => {
+test('matches, analyses and import fit a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   await signIn(page, 'importer')
   await expect(page.getByRole('listitem').first()).toBeVisible()
+  expect(await overflow()).toBe(0)
+  await page.getByRole('link', { name: 'Stats' }).click()
+  await page.getByRole('button', { name: 'Combat' }).click()
+  expect(await overflow()).toBe(0)
+  await open(page, 'Roles and maps')
+  await page.getByRole('navigation', { name: 'Roles and maps' }).getByRole('link', { name: 'Maps' }).click()
+  await page.getByRole('button', { name: 'Foy' }).click()
+  await expect(page.getByRole('link', { name: 'See this match' })).toBeVisible()
   expect(await overflow()).toBe(0)
   await openAdd(page)
   await choosing(page, await workbook([...ROWS.slice(0, 5), { ...ROWS[5], Date: day('2026-01-01') }]))

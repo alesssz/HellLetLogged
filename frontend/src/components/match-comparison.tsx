@@ -1,7 +1,7 @@
 import type { Match } from '@hell-let-logged/shared'
 import { DropdownMenu } from 'radix-ui'
-import { CRITERIA, FEW, fieldOf, highlights, similarTo, type Comparison, type Criterion, type Highlight } from '@/lib/comparison'
-import { formatAverage, formatCount, formatList, formatValue, screenNameOf } from '@/lib/format'
+import { CRITERIA, FEW, fieldOf, figureNameOf, highlights, similarTo, type Comparison, type Criterion, type Highlight } from '@/lib/comparison'
+import { formatAverage, formatCount, formatList, formatValue } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Card } from './ui/card'
 import { POPUP, QUIET, TRIGGER } from './ui/select'
@@ -98,7 +98,7 @@ function Side({ title, tone, found }: { title: string, tone: keyof typeof TONES,
                   <li key={id} className="grid grid-cols-[7.75rem_1fr] items-center gap-4 py-4">
                     <span className="font-display text-[44px]/none font-bold max-sm:text-[38px]/none">{formatValue(field, value)}</span>
                     <div>
-                      <p className="font-medium">{id === 'killDeath' ? 'K/D' : screenNameOf(field)}</p>
+                      <p className="font-medium">{figureNameOf(id)}</p>
                       <p className="text-base/snug text-muted-foreground">{`${side === 'higher' ? 'Higher' : 'Lower'} than in ${beyond} of ${matches}, average ${formatAverage(field, usual)}`}</p>
                     </div>
                   </li>

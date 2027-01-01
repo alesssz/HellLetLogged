@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatAverage, formatCount, formatInput, formatValue, labelOf, parseInput, screenNameOf, writeInput } from '../../src/lib/format'
+import { formatAverage, formatCount, formatInput, formatPeriod, formatValue, labelOf, parseInput, screenNameOf, writeInput } from '../../src/lib/format'
 
 test('values are written as on the game\'s screen', () => {
   expect(formatValue('longestLife', 3442)).toBe('57:22')
@@ -41,12 +41,16 @@ test('what is typed is shown as on the screen, and what is missing or wrong as a
   expect([formatInput('deaths', ''), formatInput('deaths', 'ten')]).toEqual(['–', '–'])
 })
 
-test('an average has one decimal, and none when it is large or a distance', () => {
-  expect([0, 0.04, 2.26, 1211.4].map(value => formatAverage('deaths', value))).toEqual(['0', '0.0', '2.3', '1,211'])
+test('an average has one decimal, two below one, and none when it is large or a distance', () => {
+  expect([0, 0.04, 0.46, 2.26, 1211.4].map(value => formatAverage('deaths', value))).toEqual(['0', '0.04', '0.46', '2.3', '1,211'])
   expect(formatAverage('accuracy', 0.3996)).toBe('40.0%')
   expect(formatAverage('kdRatio', 2.314)).toBe('2.31')
   expect(formatAverage('longestKill', 161.5)).toBe('162 m')
   expect(formatAverage('averageLife', 249.4)).toBe('4:09')
+})
+
+test('a period is a year, or a month', () => {
+  expect(['2022', '2022-08'].map(formatPeriod)).toEqual(['2022', 'Aug 2022'])
 })
 
 test('one is counted in the singular', () => {

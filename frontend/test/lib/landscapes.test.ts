@@ -18,6 +18,12 @@ test('two places of a terrain are told apart, at any time of day', () => {
   expect(mirrored('Kharkov Day')).toBe(true)
 })
 
+test('a place has the landscape of its maps, by day when it has one', () => {
+  const only = (...names: string[]) => names.map(name => ({ name, kind: 'snow' as const, hidden: false }))
+  expect(landscapeOf('Foy', only('Foy Night', 'Foy Day')).src).toBe('/landscapes/snow-day.svg')
+  expect(landscapeOf('Foy', only('Foy Night')).src).toBe('/landscapes/snow-night.svg')
+})
+
 test('a map still to be chosen has a landscape', () => {
   expect(landscapeOf('', LISTS.map)).toEqual({ src: '/landscapes/steppe-day.svg', mirrored: false })
 })

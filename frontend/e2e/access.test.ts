@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { choose, menu, signIn } from './app'
+import { choose, menu, open, signIn } from './app'
 
 test('site and API answer on the same address', async ({ page, request }) => {
   const health = await request.get('/api/health')
@@ -102,7 +102,18 @@ test('every page fits a phone', async ({ page }) => {
   await choose(page, 'Allowlist')
   await expect(page.getByRole('listitem').first()).toBeVisible()
   expect(await overflow()).toBe(0)
-  await page.getByRole('link', { name: 'Roles and maps' }).click()
+  await open(page, 'Lists')
   await page.getByRole('button', { name: 'Edit Foy Day' }).click()
   expect(await overflow()).toBe(0)
+})
+
+test('the menu fits phones and tablets', async ({ page }) => {
+  await signIn(page, 'admin')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  for (const width of [360, 640, 768, 1024]) {
+    await page.setViewportSize({ width, height: 740 })
+    await expect(nav).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    expect(await nav.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0)
+  }
 })

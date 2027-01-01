@@ -29,7 +29,7 @@ export default function ListsPage() {
   return (
     <Tabs.Root value={list} onValueChange={name => setList(name as ListName)} orientation="vertical">
       <SidePanel
-        title={<PageTitle title={title}>{`${about} ${profile.isAdmin ? 'Changes reach every player.' : 'Only the administrator can change them.'}`}</PageTitle>}
+        title={<PageTitle title={`List of ${title.toLowerCase()}`}>{`${about} ${profile.isAdmin ? 'Changes reach every player.' : 'Only the administrator can change them.'}`}</PageTitle>}
         label="Lists"
         panel={(
           <Tabs.List aria-label="Lists" className="flex divide-border max-lg:gap-1 lg:flex-col lg:divide-y">

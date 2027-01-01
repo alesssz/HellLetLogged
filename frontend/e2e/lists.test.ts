@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { removeAtlantis } from '../../backend/test/local'
-import { openAdd, pick, signIn } from './app'
+import { open, openAdd, pick, signIn } from './app'
 import { dropScreenshots } from './screenshot'
 
 test.beforeAll(removeAtlantis)
@@ -28,7 +28,7 @@ test('a map that a screenshot shows for the first time is added without losing t
 
 test('an entry is renamed, hidden and deleted', async ({ page }) => {
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'Roles and maps' }).click()
+  await open(page, 'Lists')
   const atlantis = page.getByRole('listitem').filter({ hasText: 'Atlantis' })
   await page.getByLabel('Name').fill('atlantis day')
   await pick(page, 'Landscape', 'ruins')
@@ -50,7 +50,7 @@ test('an entry is renamed, hidden and deleted', async ({ page }) => {
 
 test('a member sees the lists, and cannot change them', async ({ page }) => {
   await signIn(page, 'player')
-  await page.getByRole('link', { name: 'Roles and maps' }).click()
+  await open(page, 'Lists')
   await expect(page.getByRole('listitem').filter({ hasText: 'Foy Day' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
   await expect(page.getByLabel('Name')).toHaveCount(0)
@@ -58,7 +58,7 @@ test('a member sees the lists, and cannot change them', async ({ page }) => {
 
 test('each list has its own kinds', async ({ page }) => {
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'Roles and maps' }).click()
+  await open(page, 'Lists')
   for (const [list, kind, entry] of [['Types', 'Mode', 'Warfare'], ['Parties', 'Side', 'Germany'], ['Roles', 'Category', 'Sniper']] as const) {
     await page.getByRole('tab', { name: list }).click()
     await expect(page.getByLabel(kind)).toBeVisible()

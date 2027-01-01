@@ -153,11 +153,12 @@ The figures of each point are checked against the workbook's sheets: a differenc
 - *Check:* against `Match Analysis`, over the same period, and `Summary` for one match.
 
 **5.3 Overview, roles and maps**
-- Totals, averages and wins, by month, party, role and map, and pace of play, with the filters of the design.
+- Totals, averages and wins, by month, party, role and map, with the filters of the design.
 - *Check:* against `Activity Overview`, `Map Overview`, `Summary` and the counts in `Stat & Records`.
 
 **5.4 Trends**
-- By month or match by match, with the same filters.
+- The workbook's charts, by month or match by match, with the same filters and a trend line.
+- The share of the score from attack and from defence, and the player's share of the squad's.
 - Each role's latest month against its past average.
 - *Check:* monthly totals equal those of `Game Trend`; a role's months are compared with `Skill trend`.
 
@@ -179,6 +180,7 @@ The figures of each point are checked against the workbook's sheets: a differenc
 **5.8 Servers and progress**
 - Matches on each server, and their share.
 - Role levels with the date and the days it took; the user updates them, with the hours played.
+- Hours a day, up to the day the hours were updated, which is stored with them: counted up to today, they would fall on their own.
 - *Check:* against `Presence on Servers` and `Roles Ach`.
 
 **5.9 Shared matches**
