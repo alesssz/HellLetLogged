@@ -2,7 +2,8 @@ import type { Comparable, Match } from '@hell-let-logged/shared'
 import Link from 'next/link'
 import { fieldOf } from '@/lib/comparison'
 import { formatCount, formatDate, formatList, formatValue } from '@/lib/format'
-import { fromRecords, heldBy, recordNameOf, type Best, type Found } from '@/lib/records'
+import { openedFrom } from '@/lib/origins'
+import { heldBy, recordNameOf, type Best, type Found } from '@/lib/records'
 import { cn } from '@/lib/utils'
 import { Section } from './sections'
 import { Card } from './ui/card'
@@ -37,7 +38,7 @@ export function MainRecord({ id, best }: Found) {
   }
   const { value, match, before } = best
   return (
-    <Link href={fromRecords(match)} className={cn(look, 'hover:bg-raised')}>
+    <Link href={openedFrom('records', match)} className={cn(look, 'hover:bg-raised')}>
       {name}
       <span className={figure}>{format(id, value)}</span>
       <span className="max-sm:text-base"><Which match={match} /></span>
@@ -63,7 +64,7 @@ export function RecordsSection({ title, found }: { title: string, found: Found[]
       <ul className="divide-y divide-border border-t border-border">
         {found.map(({ id, best }) => best && (
           <li key={id}>
-            <Link href={fromRecords(best.match)} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 px-2 py-3 -outline-offset-2 hover:bg-raised @2xl:grid-cols-[1.1fr_6rem_1.9fr_1.4fr]">
+            <Link href={openedFrom('records', best.match)} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 px-2 py-3 -outline-offset-2 hover:bg-raised @2xl:grid-cols-[1.1fr_6rem_1.9fr_1.4fr]">
               <span>{recordNameOf(id)}</span>
               <span className={cn('text-right font-display text-[27px]/none font-bold', title !== 'Worst' && 'text-primary')}>{format(id, best.value)}</span>
               <span className="@max-2xl:col-span-full @max-2xl:text-base/snug">

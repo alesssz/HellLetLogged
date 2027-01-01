@@ -200,7 +200,7 @@ Every analysis in the workbook has a place in the app. Sheets that show the same
 | **Trends** | Charts of results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match, each with its trend line; the share of the score from attack and from defence, and the player's share of the squad's; each role's latest matches beside those before | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
 | **Records** | Best values ever, each with the one it beat, and a notice when a new match beats one; longest kills and headshots by role, party and map, and how they spread over distance | `Stat & Records`, `Rankings of Kill Distance` |
 | **To improve** | Pairs of map and role whose K/D is clearly below the usual one of the role, and those with a K/D of 1 or less, stating how many matches each covers | `Improvement Plan` |
-| **Opponents** | Nemeses and victims, by nickname and by clan | `Victim-Nemesis Pivot`, `Victim-Nemesis Analysis` |
+| **Players** and **Clans** | Nemeses and victims, by nickname and by clan | `Victim-Nemesis Pivot`, `Victim-Nemesis Analysis` |
 | **Servers** | Matches played on each server, and their share | `Presence on Servers` |
 | **Progress** | Level of each role, and the days it took to reach it; hours played, in all and a day | `Roles Ach`, the pace of play in `Activity Overview` |
 
@@ -208,7 +208,7 @@ The workbook also estimates how many matches were played before the first record
 
 The last sheet, `Tabs`, holds the lists of maps, types, roles and parties, which the administrator keeps in the app.
 
-Matches, Overview, Trends, To improve, Roles, Maps and Records share the same filters, each with any number of choices:
+Matches, Overview, Trends, To improve, Roles, Maps, Records, Players and Clans share the same filters, each with any number of choices:
 
 - **Period:** a year, or the last 30 days, 90 days or 12 months.
 - **Map:** the place and the time of day, chosen apart.
@@ -251,6 +251,17 @@ Each choice shows how many matches it would leave, given the other filters. What
 - **The pairs with a K/D of 1 or less** are listed apart, each time of day on its own, as in the workbook. They need no minimum, so many cover a single match.
 - **Each pair opens its matches,** already filtered. With a map chosen, its usual K/D still comes from the others.
 
+### Opponents
+
+The game names one nemesis and one victim for each match, so these are the only opponents the app knows.
+
+- **Players and clans are in the same order:** by the kills of either side, or by the matches in which they were met. Both sides are on the same row, as the nemesis of a match can be the victim of another.
+- **A player is a nickname,** in upper or lower case. Who changes it counts as another player, and two players can have the same one.
+- **A player opens on the matches** with them, a clan on its players.
+- **A nickname belongs to a clan when it has the clan's tag as a word of its own,** in upper or lower case, also followed by the `r` of the recruits. The workbook looks for the tag anywhere, so its short tags also count unrelated nicknames.
+- **Each player follows their own clans,** and adds or removes a tag seeing the nicknames it is in. The app suggests those that at least four nicknames share.
+- **The difference of a clan** is the kills a match of the player less those of the clan, as in the workbook. It needs matches of both.
+
 ### Rules of calculation
 
 The workbook does not always calculate the same figure in the same way. The app does:
@@ -265,9 +276,6 @@ The workbook does not always calculate the same figure in the same way. The app 
 
 Some figures therefore differ from the workbook's, where a sheet adds vehicles to the kills, averages the ratios of single matches, or shows zero for a value never recorded.
 
-### Clans
-
-A nickname belongs to a clan when it contains the clan's tag, in upper or lower case. A short tag can also match unrelated nicknames, so each clan lists the nicknames it matched.
 
 ## Interface
 
@@ -281,7 +289,7 @@ Dark, in the colours of the game. Landscapes drawn for the app stand for the map
 | Stats | Overview, Trends, To improve, Progress |
 | Roles and maps | Roles, Maps, Servers |
 | Records | Records |
-| Opponents | Opponents |
+| Opponents | Players, Clans |
 | Lists | The names the app accepts, apart from the statistics on them |
 | Account, under the player's initial | Members, Export, Profile, Allowlist, Sign out |
 

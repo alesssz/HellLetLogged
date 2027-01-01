@@ -20,6 +20,10 @@ export const listEntrySchema = (list: ListName) => z.strictObject({
 export const listEntryChangesSchema = (list: ListName) =>
   listEntrySchema(list).extend({ hidden: z.boolean() }).partial().refine(changes => Object.keys(changes).length > 0, 'Nothing to change')
 
+export const clanTagSchema = z.strictObject({
+  tag: z.string().trim().max(30, 'Use at most 30 characters').regex(/[\p{L}\p{N}]/u, 'Use at least a letter or a number'),
+})
+
 export type ProfileChanges = z.infer<typeof profileChangesSchema>
 
 export interface Profile {

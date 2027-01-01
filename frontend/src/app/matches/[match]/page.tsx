@@ -22,11 +22,13 @@ import { api } from '@/lib/auth'
 import { compare, FEW, fieldOf, similarTo, usualCriteria, type Criterion } from '@/lib/comparison'
 import { completed, valuesOf, type Field, type Values } from '@/lib/draft'
 import { formatAverage, formatDate, formatInput, formatValue } from '@/lib/format'
+import { ORIGINS } from '@/lib/origins'
 import { messageOf } from '@/lib/utils'
 
 export default function MatchPage({ params, searchParams }: PageProps<'/matches/[match]'>) {
   const { match: number } = use(params)
-  const back = use(searchParams).from === 'records' ? { to: 'Records', href: '/records' } : undefined
+  const { from } = use(searchParams)
+  const back = Object.entries(ORIGINS).find(([origin]) => origin === from)?.[1]
   const [match, setMatch] = useState<Match>()
   const [numbers, setNumbers] = useState<number[]>([])
   const [error, setError] = useState<string | null>(null)

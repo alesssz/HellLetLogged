@@ -2,7 +2,8 @@ import { placeOf, type Match } from '@hell-let-logged/shared'
 import Link from 'next/link'
 import { GROUPINGS, groupsOf } from '@/lib/analysis'
 import { formatCount, formatDate, formatNumber, formatValue } from '@/lib/format'
-import { bandOf, DISTANCES_BY, fromRecords, recordsOf, spreadOf, type Best } from '@/lib/records'
+import { openedFrom } from '@/lib/origins'
+import { bandOf, DISTANCES_BY, recordsOf, spreadOf, type Best } from '@/lib/records'
 import { useView } from '@/lib/views'
 import { Either } from './analysis'
 import { CHIP } from './filters'
@@ -129,7 +130,7 @@ function Reached({ best }: { best?: Best | null }) {
   return (
     <>
       <td>{best ? formatValue('longestKill', best.value) : '–'}</td>
-      <td className="max-sm:hidden">{best && <Link href={fromRecords(best.match)} className="text-muted-foreground underline decoration-input underline-offset-4 hover:text-foreground">{best.match.match}</Link>}</td>
+      <td className="max-sm:hidden">{best && <Link href={openedFrom('records', best.match)} className="text-muted-foreground underline decoration-input underline-offset-4 hover:text-foreground">{best.match.match}</Link>}</td>
     </>
   )
 }
