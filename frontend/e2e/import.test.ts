@@ -1,6 +1,6 @@
 import { MAX_WORKBOOK_BYTES, toTable } from '@hell-let-logged/shared'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { empty } from '../../backend/test/local'
+import { empty, signIn as tokenOf } from '../../backend/test/local'
 import { day, workbook, type Row } from '../../backend/test/workbook'
 import { match } from '../../shared/test/match'
 import { open, openAdd, pick, signIn } from './app'
@@ -352,6 +352,54 @@ test('the pairs of map and role to improve lead to their matches', async ({ page
   await filters(page).getByRole('button', { name: 'Role Any' }).click()
   await filters(page).getByRole('button', { name: 'Sniper 1' }).click()
   await expect(page.getByText(/^No role has at least 10 matches on a map/)).toBeVisible()
+})
+
+test('opponents are put in order, found, and lead to their matches', async ({ page }) => {
+  await signIn(page, 'importer')
+  const headers = { Authorization: `Bearer ${await tokenOf('importer')}` }
+  const met = { nemesis: '[QX] Pellworm', nemesisKills: 3, victim: '[qxr]Dunbar', victimKills: 7 }
+  for (const [index, changes] of [met, { ...met, victim: 'Aqx', victimKills: 1 }, { nemesis: 'Marlow', nemesisKills: 5 }].entries()) {
+    expect((await page.request.post('/api/matches?confirmed=true', { headers, data: match({ match: 801 + index, map: 'Tobruk Day', ...changes }) })).status()).toBe(201)
+  }
+  await open(page, 'Opponents')
+  const status = page.getByRole('status')
+  const names = page.getByRole('rowheader')
+  await expect(status).toHaveText('5 players, 2 met again')
+  await expect(names).toHaveText(['Pellworm', '[QX] Pellworm', 'Marlow', /./, /./])
+  await page.getByRole('button', { name: 'You killed most' }).click()
+  await expect(names.first()).toHaveText('[qxr]Dunbar')
+  await page.getByLabel('Find a nickname').fill('[qx] p')
+  await expect(names).toHaveCount(1)
+  await expect(page.getByRole('row', { name: '[QX] Pellworm 6 in 2 matches – 1 Oct 2026' })).toBeVisible()
+
+  await page.getByRole('navigation', { name: 'Opponents' }).getByRole('link', { name: 'Clans' }).click()
+  await expect(status).toHaveText('0 met of the 2 clans you follow')
+  await page.getByRole('button', { name: 'Edit tags' }).click()
+  await page.getByLabel('New tag').fill('qx')
+  await expect(page.getByText('In 2 nicknames: ')).toBeVisible()
+  await page.getByRole('button', { name: 'Follow', exact: true }).click()
+  await expect(status).toHaveText('1 met of the 3 clans you follow')
+  await page.getByLabel('New tag').fill('QX')
+  await page.getByRole('button', { name: 'Follow', exact: true }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'You already follow “qx”' })).toBeVisible()
+  await expect(page.getByRole('row', { name: 'qx 2 players 6 in 2 matches 7 in 1 match +4.0' })).toBeVisible()
+  await page.getByRole('button', { name: 'qx', exact: true }).click()
+
+  await page.setViewportSize({ width: 360, height: 740 })
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  expect(await overflow()).toBe(0)
+  await page.getByRole('link', { name: '[QX] Pellworm 6 –' }).click()
+  await expect(page.getByText('killed you 3 times')).toHaveCount(2)
+  expect(await overflow()).toBe(0)
+  await page.getByRole('link', { name: 'Match 802' }).click()
+  await page.getByRole('link', { name: '← Players' }).click()
+  await expect(page.getByRole('button', { name: '[QX] Pellworm' })).toHaveAttribute('aria-expanded', 'true')
+
+  await page.getByRole('navigation', { name: 'Opponents' }).getByRole('link', { name: 'Clans' }).click()
+  await page.getByRole('button', { name: 'Edit tags' }).click()
+  await page.getByRole('button', { name: 'Stop following qx' }).click()
+  await expect(status).toHaveText('0 met of the 2 clans you follow')
+  for (const number of [801, 802, 803]) await page.request.delete(`/api/matches/${number}`, { headers })
 })
 
 test('matches, analyses and import fit a phone', async ({ page }) => {

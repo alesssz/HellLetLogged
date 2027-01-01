@@ -177,7 +177,7 @@ The figures of each point are checked against the workbook's sheets: a differenc
 **5.7 Opponents**
 - Rankings of nemeses and victims by nickname, with matches and kills.
 - The same by clan, with the nicknames each tag matched. The user adds and removes tags.
-- *Check:* against `Victim-Nemesis Pivot` and `Victim-Nemesis Analysis`.
+- *Check:* against `Victim-Nemesis Pivot` and `Victim-Nemesis Analysis`, whose clans also count nicknames with the tag inside a word.
 
 **5.8 Servers and progress**
 - Matches on each server, and their share.

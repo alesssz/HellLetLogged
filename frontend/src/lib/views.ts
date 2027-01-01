@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FigureName } from './analysis'
 import { NO_FILTERS, type Sort } from './matches'
+import type { Order } from './opponents'
 import type { DistanceGrouping } from './records'
 import type { ChartName } from './trends'
 
@@ -12,6 +13,7 @@ const views = {
   matches: { search: '', filters: NO_FILTERS, sort: 'Newest first' as Sort, shown: PAGE },
   trends: { chart: 'K/D' as ChartName, byMatch: false, every: false },
   records: { section: 'Combat', by: 'Role' as DistanceGrouping },
+  opponents: { order: 'Killed you most' as Order, search: '', shown: PAGE, player: '', clan: '' },
   /** What is chosen in one analysis holds in the others. */
   analyses: { filters: NO_FILTERS, figure: 'Matches' as FigureName, lowestFirst: false, byTime: false },
 }

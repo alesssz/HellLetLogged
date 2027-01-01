@@ -1,6 +1,7 @@
 import { PostgrestClient } from '@supabase/postgrest-js'
 import type { Database } from '../database.types'
 import { allowlistRepository, type AllowlistRepository } from './allowlist'
+import { clanRepository, type ClanRepository } from './clans'
 import { historyRepository, type HistoryRepository } from './history'
 import { listRepository, type ListRepository } from './lists'
 import { matchRepository, type MatchRepository } from './matches'
@@ -21,6 +22,7 @@ export interface Session {
   allowlist: AllowlistRepository
   lists: ListRepository
   matches: MatchRepository
+  clans: ClanRepository
   history: HistoryRepository
 }
 
@@ -39,6 +41,7 @@ export function connectTo({ url, key }: SupabaseConfig): Connect {
       headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
     })
     const matches = matchRepository(database)
+    const clans = clanRepository(database)
     return {
       // Supabase checks signature and expiry of the token before running this,
       // so one call answers both who the user is and whether they can enter.
@@ -53,7 +56,8 @@ export function connectTo({ url, key }: SupabaseConfig): Connect {
       allowlist: allowlistRepository(database),
       lists: listRepository(database),
       matches,
-      history: historyRepository(database, matches),
+      clans,
+      history: historyRepository(database, matches, clans),
     }
   }
 }

@@ -62,9 +62,6 @@ export function heldBy(match: Match, matches: Match[]): { id: Comparable, value:
     .flatMap(({ id, best }) => best?.before && best.match === match ? [{ id, value: best.value, before: best.before }] : [])
 }
 
-/** The page of a match, which leads back to the records. */
-export const fromRecords = ({ match }: Match) => `/matches/${match}?from=records`
-
 /** What the longest distances are found by. */
 export const DISTANCES_BY = ['Role', 'Party', 'Map'] as const
 export type DistanceGrouping = typeof DISTANCES_BY[number]

@@ -1,6 +1,7 @@
 import { MAX_WORKBOOK_BYTES, WORKBOOK_TYPE } from '@hell-let-logged/shared'
 import { json, raw, Router } from 'express'
 import { addEmail, listEmails, removeEmail } from '../controllers/allowlist'
+import { addTag, listTags, removeTag } from '../controllers/clans'
 import { importWorkbook, previewImport } from '../controllers/history'
 import { createEntry, deleteEntry, showLists, updateEntry } from '../controllers/lists'
 import { createMatch, exportMatches, listMatches, listWholeMatches, removeMatch, replaceMatch, showMatch } from '../controllers/matches'
@@ -25,6 +26,9 @@ export function routes(connect: Connect): Router {
   router.use('/import', raw({ type: WORKBOOK_TYPE, limit: MAX_WORKBOOK_BYTES }))
   router.post('/import/preview', previewImport)
   router.post('/import', importWorkbook)
+
+  router.route('/clans').get(listTags).post(addTag)
+  router.delete('/clans/:tag', removeTag)
 
   router.get('/lists', showLists)
   router.post('/lists/:list', requireAdmin, createEntry)

@@ -18,6 +18,7 @@ let emails: string[]
 let added: History[]
 let saved: Match[]
 let lists: Lists
+let tags: string[]
 let broken = false
 
 function connect(token: string): Session {
@@ -76,6 +77,18 @@ function connect(token: string): Session {
         return Promise.resolve(saved.length < count)
       },
     },
+    clans: {
+      tags: () => Promise.resolve(tags),
+      add: (tag) => {
+        tags = [...tags, tag]
+        return Promise.resolve()
+      },
+      remove: (_user, tag) => {
+        const count = tags.length
+        tags = tags.filter(other => other !== tag)
+        return Promise.resolve(tags.length < count)
+      },
+    },
     history: {
       read: () => Promise.resolve({ matches: [], roleLevels: [], clanTags: [], startedOn: null, hoursPlayed: null }),
       add: (history) => {
@@ -92,6 +105,7 @@ beforeEach(() => {
   emails = ['admin@example.test', 'member@example.test']
   added = []
   lists = LISTS
+  tags = ['ABC']
   saved = [match({ match: 1 }), match({ match: 2, infantryKills: 5 })]
   broken = false
 })
@@ -100,6 +114,7 @@ const PROTECTED = [
   ['GET', '/me'], ['PATCH', '/me'], ['GET', '/matches'], ['POST', '/matches'],
   ['GET', '/matches/all'], ['GET', '/matches/1'], ['PUT', '/matches/1'], ['DELETE', '/matches/1'],
   ['POST', '/import/preview'], ['POST', '/import'], ['GET', '/export'], ['GET', '/lists'],
+  ['GET', '/clans'], ['POST', '/clans'], ['DELETE', '/clans/ABC'],
   ['POST', '/lists/map'], ['PATCH', '/lists/map/Foy%20Day'], ['DELETE', '/lists/map/Foy%20Day'],
   ['GET', '/allowlist'], ['POST', '/allowlist'], ['DELETE', '/allowlist/x@example.test'],
 ] as const
@@ -196,6 +211,21 @@ test('an import that is not a workbook is refused, and saves nothing', async () 
   }
   expect((await api.call('POST', '/import?keepDates=x', { token: 'member', raw: await workbook([{}]), type: WORKBOOK_TYPE })).status).toBe(400)
   expect(added).toEqual([])
+})
+
+test('a player follows a clan, and stops', async () => {
+  const token = 'member'
+  expect(await api.call('POST', '/clans', { token, body: { tag: ' =X/Y= ' } })).toEqual({ status: 201, body: { tag: '=X/Y=' } })
+  expect(await api.call('GET', '/clans', { token })).toEqual({ status: 200, body: ['=X/Y=', 'ABC'] })
+  expect((await api.call('DELETE', `/clans/${encodeURIComponent('=X/Y=')}`, { token })).status).toBe(204)
+  expect(await api.call('DELETE', '/clans/abc', { token })).toMatchObject({ status: 404, body: { error: { code: 'not_found' } } })
+  expect(tags).toEqual(['ABC'])
+})
+
+test('a clan already followed is refused, however it is written, and so is a tag without letters or numbers', async () => {
+  expect(await api.call('POST', '/clans', { token: 'member', body: { tag: 'abc' } })).toMatchObject({ status: 409, body: { error: { code: 'already_listed' } } })
+  for (const tag of ['', '[]', 'x'.repeat(31), 7]) expect((await api.call('POST', '/clans', { token: 'member', body: { tag } })).status).toBe(400)
+  expect(tags).toEqual(['ABC'])
 })
 
 test('the administrator manages the allowlist', async () => {
