@@ -70,6 +70,16 @@ export function formatValue(field: Field, value: string | number | null): string
   }
 }
 
+/** An average, with a decimal where the values have none and are small. */
+export function formatAverage(field: Field, value: number): string {
+  switch (typeOf(field)) {
+    case 'percent': return `${(value * 100).toFixed(1)}%`
+    case 'ratio': return formatValue(field, value)
+    case 'count': return value && value < 100 ? value.toFixed(1) : formatNumber(Math.round(value))
+    default: return formatValue(field, Math.round(value))
+  }
+}
+
 /** What was typed in a form, as the game's screen writes it. */
 export function formatInput(field: Field, input: string): string {
   const value = parseInput(field, input)

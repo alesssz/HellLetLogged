@@ -1,4 +1,4 @@
-import type { Match } from '@hell-let-logged/shared'
+import { fromTable, type Match, type MatchTable } from '@hell-let-logged/shared'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { match } from '../../../shared/test/match'
 import { emptyTester, signIn } from '../local'
@@ -18,6 +18,7 @@ afterAll(async () => {
 
 /** Above any number the player can have in the local database. */
 const NUMBER = 900_001
+const numbersOf = async (token: string) => fromTable((await api.call('GET', '/matches/all', { token })).body as MatchTable).map(({ match }) => match)
 const PLAYED = match({ match: NUMBER, longestLife: 3442, accuracy: 0.0859, kdRatio: 15, nemesis: 'Pellworm', note: 'Twice by a tank' })
 
 test('a match is saved with all its values, and can be corrected', async () => {
@@ -42,7 +43,9 @@ test('another player\'s matches are out of reach, even when shared', async () =>
       expect((await api.call(method, `/matches/${NUMBER}`, { token: player, body })).status).toBe(404)
     }
     expect((await api.call('GET', `/export?from=${NUMBER}`, { token: player })).status).toBe(404)
+    expect(await numbersOf(player)).not.toContain(NUMBER)
   }
+  expect(await numbersOf(tester)).toContain(NUMBER)
   expect((await api.call('GET', `/matches/${NUMBER}`, { token: tester })).body).toMatchObject({ deaths: 4 })
 })
 

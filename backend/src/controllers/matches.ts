@@ -1,4 +1,4 @@
-import { matchSchema, WORKBOOK_TYPE } from '@hell-let-logged/shared'
+import { matchSchema, toTable, WORKBOOK_TYPE } from '@hell-let-logged/shared'
 import type { Request } from 'express'
 import { z } from 'zod'
 import { AppError } from '../errors'
@@ -16,6 +16,11 @@ const matchOf = async (request: Request, { lists }: Session) => matchSchema(awai
 export const listMatches: Controller = async (_request, response) => {
   const { user, session } = authenticated(response)
   response.json(await session.matches.summaries(user.id))
+}
+
+export const listWholeMatches: Controller = async (_request, response) => {
+  const { user, session } = authenticated(response)
+  response.json(toTable(await session.matches.full(user.id)))
 }
 
 export const showMatch: Controller = async (request, response) => {

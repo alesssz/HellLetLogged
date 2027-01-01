@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { averageOf, overallOf, totalOf } from '../src'
+import { averageOf, overallOf, totalOf, usualOf } from '../src'
 import { match } from './match'
 
 test('totals and averages leave out the matches without the value, and say how many they cover', () => {
@@ -58,4 +58,10 @@ test('efficiency counts vehicles too', () => {
 test('the average life weighs each match by its lives', () => {
   const matches = [match({ deaths: 0, averageLife: 3600 }), match({ deaths: 8, averageLife: 400 }), match({ deaths: 5 })]
   expect(overallOf(matches, 'averageLife')).toEqual({ value: 720, matches: 2 })
+})
+
+test('the usual value is the average of what adds up, and the ratio of the whole group for the rest', () => {
+  const matches = [match({ infantryKills: 30, deaths: 1 }), match({ infantryKills: 10, deaths: 9 })]
+  expect(usualOf(matches, 'infantryKills').value).toBe(20)
+  expect(usualOf(matches, 'killDeath').value).toBe(4)
 })

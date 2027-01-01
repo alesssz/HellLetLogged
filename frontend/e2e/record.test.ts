@@ -3,6 +3,7 @@ import { expect, test, type Page, type Request } from '@playwright/test'
 import { connectTo } from '../../backend/src/repositories/session'
 import { config, emptyTester, signIn as tokenOf } from '../../backend/test/local'
 import { readWorkbook } from '../../backend/src/workbook/read'
+import { match } from '../../shared/test/match'
 import { choose, openAdd, pick, review, signIn } from './app'
 import { dropScreenshots } from './screenshot'
 
@@ -10,6 +11,7 @@ test.beforeAll(emptyTester)
 test.afterAll(emptyTester)
 test.describe.configure({ mode: 'serial' })
 
+const section = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}`) })
 const group = (page: Page, name: string | RegExp) => page.getByRole('group', { name })
 
 test('a match is recorded by hand, with the keyboard alone', async ({ page }) => {
@@ -115,6 +117,7 @@ test('a match is corrected, and deleted only after asking', async ({ page }) => 
   await kursk.getByRole('link').click()
   await expect(page.getByRole('heading', { name: 'Kursk Day', level: 1 })).toBeVisible()
   await expect(page.getByText('Won 5–0')).toBeVisible()
+  await section(page, 'Combat').click()
   await page.getByRole('button', { name: 'Longest life 42:12' }).click()
   await expect(page.getByLabel('Longest life')).toBeFocused()
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled()
@@ -237,7 +240,8 @@ test('recording, editing and exporting fit a phone', async ({ page }) => {
   expect((lowest?.y ?? 0) + (lowest?.height ?? 0)).toBeLessThanOrEqual(menu?.y ?? 0)
   expect(await overflow()).toBe(0)
   await page.goto('/matches/1')
-  await expect(page.getByRole('button', { name: 'Deaths 4', exact: true })).toBeVisible()
+  await section(page, 'Combat').click()
+  await expect(page.getByRole('button', { name: /^Deaths 4 / })).toBeVisible()
   expect(await overflow()).toBe(0)
   await page.getByRole('button', { name: 'Edit' }).click()
   await expect(group(page, 'Combat')).toBeVisible()
@@ -248,4 +252,45 @@ test('recording, editing and exporting fit a phone', async ({ page }) => {
   await choose(page, 'Export')
   await expect(page.getByLabel('From match')).toBeVisible()
   expect(await overflow()).toBe(0)
+})
+
+test('a match is compared with those like it, as many as the player wants in common', async ({ page }) => {
+  const headers = { Authorization: `Bearer ${await tokenOf('tester')}` }
+  const played = { map: 'Stalingrad Day', party: 'URSS', revives: 1 }
+  const others = Array.from({ length: 10 }, (_, index) => match({ ...played, match: 101 + index, infantryKills: index + 1, ...index === 9 && { party: 'Germany' } }))
+  for (const data of [...others, match({ ...played, match: 111, infantryKills: 60 })]) {
+    expect((await page.request.post('/api/matches?confirmed=true', { headers, data })).status()).toBe(201)
+  }
+  await signIn(page, 'tester')
+  await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
+  await page.goto('/matches/111')
+  const better = page.getByRole('region', { name: 'Better than usual' })
+  await expect(page.getByText('Averages of your 10 other matches with the same map, type and role.')).toBeVisible()
+  await expect(better).toContainText('Infantry kills')
+  await expect(better).toContainText('Higher than in 10 of 10, average 5.5')
+  await expect(page.getByRole('region', { name: 'Worse than usual' })).toContainText('Nothing far from your average')
+
+  await page.getByRole('button', { name: 'Compare by' }).press('Enter')
+  await expect(page.getByText('Only 9 matches are the same in everything, so party can differ.')).toBeVisible()
+  await page.getByRole('menuitemcheckbox', { name: 'party URSS' }).press('Enter')
+  await expect(page.getByRole('menuitemcheckbox', { checked: true })).toHaveCount(4)
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Averages of your 9 other matches with the same map, type, role and party.')).toBeVisible()
+  await expect(better).toContainText('Higher than in 9 of 9, average 5.0')
+
+  await expect(section(page, 'Combat')).toContainText('Infantry kills 60')
+  await expect(section(page, 'Support')).toContainText('As usual')
+  await expect(section(page, 'Weapons')).not.toContainText('As usual')
+  await section(page, 'Combat').click()
+  await expect(page.getByRole('button', { name: 'Infantry kills higher than usual 60 average 5.0' })).toBeVisible()
+})
+
+test('a match can be read even when the others cannot', async ({ page }) => {
+  await page.route('**/api/matches/all', route => route.abort())
+  await signIn(page, 'tester')
+  await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
+  await page.goto('/matches/111')
+  await expect(page.getByText('No comparison with your other matches.')).toBeVisible()
+  await section(page, 'Combat').click()
+  await expect(page.getByRole('button', { name: /^Infantry kills 60/ })).toBeVisible()
 })

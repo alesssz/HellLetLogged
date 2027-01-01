@@ -90,7 +90,16 @@ Only the matches saved outlast the session: the others are lost when the page is
 
 ### The page of a match
 
-A match opens on its own page: the landscape of its map as a cover, five large figures, then every value in the order of the game's screen. The matches before and after it are one click away.
+A match opens on its own page: the landscape of its map as a cover, five large figures, what stood out, then every value in the sections of the game's screen. The matches before and after it are one click away.
+
+**Each value is compared** with the player's average in the other matches on the same map, with the same type, role and party:
+
+- The page says how many they are, and the player chooses what they must have in common.
+- When fewer than 10 share everything, the app leaves out the party, then the type, then the map, until there are enough.
+- A value is **unusual** when it is above, or below, both the average and at least 85% of those matches. With fewer than 5 nothing is.
+- What stood out is the three most unusual values on each side, better and worse, among the important ones. What is neither good nor bad, such as the shots fired, has an arrow without colour.
+- The sections are closed at first, each saying what is unusual in it.
+- The match is readable before the others are loaded, and when they cannot be.
 
 **Edit** turns the values into fields where they are, and so does clicking one, which starts from it. Cover and figures follow what is typed, the fields changed are outlined, and nothing is saved until the player says so. Deleting is there too, and asks first.
 
@@ -183,7 +192,7 @@ Every analysis in the workbook has a place in the app. Sheets that show the same
 | Section | Shows | Workbook sheets |
 |---|---|---|
 | **Matches** | The list, with search and filters | `HLL Database` |
-| **Match page** | Every value of a match, beside the player's own average for the same map, type, role and party, stating how many matches it covers | `Match Analysis`, `Summary` for one match |
+| **Match page** | Every value of a match, beside the player's own [average](#the-page-of-a-match) in similar matches, stating how many it covers | `Match Analysis`, `Summary` for one match |
 | **Overview** | Totals, averages and wins, by month and by party, and pace of play | `Activity Overview`, `Summary` with its filters, the counts in `Stat & Records` |
 | **Roles** | Totals and averages of each role | `Activity Overview`, the counts in `Stat & Records` |
 | **Maps** | Totals and averages of each map, its times of day together or apart | `Map Overview` |
@@ -270,7 +279,7 @@ Won and lost are always written as well: colour alone never carries the meaning.
 - **A page starts with its title**, and a line that explains it when it needs one. Matches, list entries and people are rows of the same kind: picture, name, detail, and on the right a result or an action.
 - A page opens with what matters most, large. Details come below, or on demand.
 - The matches are loaded once, then searched, filtered and sorted in the browser. The list shows a few at a time. Search, filters and order stay as they are when the player opens a match and comes back.
-- Filters are sections, all closed at first, that open one at a time. Each closed one names what is chosen in it.
+- Filters, and the values of a match, are in sections, all closed at first, that open one at a time. Each closed one says what matters in it.
 - **Drop-down menus and the calendar of a date** are the app's own, never the browser's, and work with the keyboard too.
 - Wide tables split their columns into groups, shown one at a time.
 - A missing value is a dash, and the page says why.
@@ -323,7 +332,7 @@ On Vercel the backend runs per request and is not always on. That fits: the OCR 
 | Supabase | 2 active projects per person | The app has a project of its own, and takes one of the two |
 | Supabase | 500 MB of database per project | Ample for many thousands of matches |
 | Supabase | Paused after a week without activity | A daily scheduled request keeps it active |
-| Vercel | 4.5 MB per request | A larger workbook is refused, with an explanation |
+| Vercel | 4.5 MB per request, and per answer | A larger workbook is refused, with an explanation. All the matches are sent as a table, which names their fields once: under 1 MB for the whole history |
 | Vercel | 5 minutes per function | The import must stay well below |
 | Vercel | Scheduled jobs once a day at most | Enough for the daily request |
 

@@ -47,10 +47,18 @@ export function averageOf(matches: Match[], measure: Measure): Figure {
   return { value: value === null ? null : value / covered, matches: covered }
 }
 
+/** What a group of matches has a usual value of. */
+export type Comparable = Measure | OverallId
+
 /** A ratio of the whole group, from the matches that have both its values. */
 export function overallOf(matches: Match[], id: OverallId): Figure {
   const { part, whole, ratio } = OVERALL[id]
   const complete = matches.filter(match => valueOf(match, part) !== null && valueOf(match, whole) !== null)
   const [parts, wholes] = [totalOf(complete, part).value, totalOf(complete, whole).value]
   return { value: parts === null || wholes === null ? null : ratio(parts, wholes), matches: complete.length }
+}
+
+/** The ratio of the group where there is one, and the average of everything else. */
+export function usualOf(matches: Match[], id: Comparable): Figure {
+  return id in OVERALL ? overallOf(matches, id as OverallId) : averageOf(matches, id as Measure)
 }

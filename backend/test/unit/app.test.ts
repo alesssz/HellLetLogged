@@ -3,7 +3,7 @@ import { createApp } from '../../src/app'
 import type { Session } from '../../src/repositories/session'
 import { start } from '../start'
 import { workbook } from '../workbook'
-import { WORKBOOK_TYPE, type Lists, type Match } from '@hell-let-logged/shared'
+import { fromTable, WORKBOOK_TYPE, type Lists, type Match, type MatchTable } from '@hell-let-logged/shared'
 import type { History } from '../../src/history'
 import { LISTS } from '../../../shared/test/lists'
 import { match } from '../../../shared/test/match'
@@ -98,7 +98,7 @@ beforeEach(() => {
 
 const PROTECTED = [
   ['GET', '/me'], ['PATCH', '/me'], ['GET', '/matches'], ['POST', '/matches'],
-  ['GET', '/matches/1'], ['PUT', '/matches/1'], ['DELETE', '/matches/1'],
+  ['GET', '/matches/all'], ['GET', '/matches/1'], ['PUT', '/matches/1'], ['DELETE', '/matches/1'],
   ['POST', '/import/preview'], ['POST', '/import'], ['GET', '/export'], ['GET', '/lists'],
   ['POST', '/lists/map'], ['PATCH', '/lists/map/Foy%20Day'], ['DELETE', '/lists/map/Foy%20Day'],
   ['GET', '/allowlist'], ['POST', '/allowlist'], ['DELETE', '/allowlist/x@example.test'],
@@ -142,6 +142,12 @@ test('a match is added, read, changed and deleted', async () => {
   expect(await api.call('PUT', '/matches/3', { token, body: { ...played, headshots: 11 } })).toMatchObject({ status: 200, body: { headshots: 11 } })
   expect((await api.call('DELETE', '/matches/3', { token })).status).toBe(204)
   expect(saved.map(({ match }) => match)).toEqual([1, 2])
+})
+
+test('every match is read with all its values', async () => {
+  const { status, body } = await api.call('GET', '/matches/all', { token: 'member' })
+  expect(status).toBe(200)
+  expect(fromTable(body as MatchTable)).toEqual(saved)
 })
 
 test('a match that is not there cannot be read, changed or deleted', async () => {
