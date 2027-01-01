@@ -3,15 +3,14 @@ import { expect, test, type Page, type Request } from '@playwright/test'
 import { connectTo } from '../../backend/src/repositories/session'
 import { config, emptyTester, signIn as tokenOf } from '../../backend/test/local'
 import { readWorkbook } from '../../backend/src/workbook/read'
-import { choose, pick, signIn } from './app'
-import { dropScreenshots, type Played } from './screenshot'
+import { choose, openAdd, pick, review, signIn } from './app'
+import { dropScreenshots } from './screenshot'
 
 test.beforeAll(emptyTester)
 test.afterAll(emptyTester)
 test.describe.configure({ mode: 'serial' })
 
 const group = (page: Page, name: string | RegExp) => page.getByRole('group', { name })
-const review = (page: Page) => page.getByRole('button', { name: 'Review the match' }).click()
 
 test('a match is recorded by hand, with the keyboard alone', async ({ page }) => {
   await signIn(page, 'tester')
@@ -39,7 +38,7 @@ test('a match is recorded by hand, with the keyboard alone', async ({ page }) =>
 
 test('errors stop a match, and warnings ask', async ({ page }) => {
   await signIn(page, 'tester')
-  await page.getByRole('link', { name: 'Add matches' }).click()
+  await openAdd(page)
   await page.getByRole('button', { name: 'Enter by hand' }).click()
   await expect(page.getByLabel('Match', { exact: true })).toHaveValue('2')
   await expect(page.getByLabel('Level')).toHaveValue('90')
@@ -70,7 +69,7 @@ test('a session of 5 screenshots is recorded, and no image leaves the browser', 
   const requests: Request[] = []
   page.context().on('request', request => request.url().startsWith('http') && requests.push(request))
   await signIn(page, 'tester')
-  await page.getByRole('link', { name: 'Add matches' }).click()
+  await openAdd(page)
   await expect(page.getByRole('heading', { name: 'Add your matches' })).toBeVisible()
   await dropScreenshots(page, [
     { title: 'WARFARE - FOY', side: 'ALLIES', score: '3-2', kills: 13, deaths: 5 },
@@ -108,92 +107,6 @@ test('a session of 5 screenshots is recorded, and no image leaves the browser', 
   expect(sent.map(request => new URL(request.url()).pathname)).toEqual(['/auth/v1/token', ...Array(5).fill('/api/matches')])
   // A screenshot takes far more than the values of a match.
   for (const request of sent) expect((await request.sizes()).requestBodySize).toBeLessThan(3000)
-})
-
-const WHOLE = {
-  title: 'WARFARE - HILL 400', side: 'AXIS', score: '2-3', kills: 13, deaths: 5,
-  rest: { scores: ['56', '120', '480', '0'], squad: ['635', '1,840', '2,460', '248'], level: '362', roles: [['SNIPER', '+500'], ['MEDIC', '+156']] },
-} satisfies Played
-
-test('the screenshots of a match can come one at a time, in any order', async ({ page }) => {
-  await signIn(page, 'tester')
-  await page.getByRole('link', { name: 'Add matches' }).click()
-  await dropScreenshots(page, [WHOLE], 'scoreboard')
-  await expect(page.getByRole('img', { name: 'Your screenshot' })).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByLabel('Infantry kills')).toHaveValue('')
-  await dropScreenshots(page, [WHOLE], 'stats')
-  await expect(page.getByLabel('Infantry kills')).toHaveValue('13', { timeout: 30_000 })
-  await expect(page.getByText('0 of 1 saved')).toBeVisible()
-  await expect(page.getByLabel('Squad score')).toHaveValue('5183')
-  await expect(page.getByText('Or add the experience of this match')).toBeVisible()
-  await dropScreenshots(page, [WHOLE], 'experience')
-  await expect(page.getByLabel('Role')).toHaveText('Sniper', { timeout: 30_000 })
-  await expect(page.getByText('0 of 1 saved')).toBeVisible()
-})
-
-test('the three screenshots of a match fill in one form', async ({ page }) => {
-  await signIn(page, 'tester')
-  await page.getByRole('link', { name: 'Add matches' }).click()
-  await dropScreenshots(page, [WHOLE])
-  await expect(page.getByText('0 of 1 saved')).toBeVisible({ timeout: 30_000 })
-  for (const [field, value] of [['Kill score', '56'], ['Attack score', '120'], ['Defence score', '480'], ['Support score', '0'], ['Squad score', '5183'], ['Level', '362'], ['Result', '2-3']] as const) {
-    await expect(page.getByLabel(field, { exact: true })).toHaveValue(value)
-  }
-  await expect(page.getByLabel('Role')).toHaveText('Sniper')
-  await expect(page.getByLabel('Party')).toHaveText('Germany')
-  await expect(page.getByRole('group', { name: 'Add what the screen does not show' })).toHaveCount(0)
-
-  const pressed = page.getByRole('button', { pressed: true })
-  await page.getByLabel('Squad score').focus()
-  await expect(pressed).toHaveText('Scoreboard')
-  await page.getByLabel('Level').focus()
-  await expect(pressed).toHaveText('Experience')
-  await page.getByRole('button', { name: 'Other image 1' }).click()
-  await expect(pressed).toHaveText('Other image 1')
-  await page.getByLabel('Role').click()
-  await expect(page.getByRole('option').nth(1)).toHaveText('Medic')
-  await page.keyboard.press('Escape')
-})
-
-test('every value is reviewed before saving, and any can be corrected', async ({ page }) => {
-  await signIn(page, 'tester')
-  await page.getByRole('link', { name: 'Add matches' }).click()
-  // The scores do not add up to what the only role earned, so all four are doubtful.
-  await dropScreenshots(page, [{ ...WHOLE, rest: { ...WHOLE.rest, roles: [['SNIPER', '+500']] } }])
-  await expect(page.getByText('0 of 1 saved')).toBeVisible({ timeout: 30_000 })
-  await page.getByLabel('Kill score').focus()
-  await review(page)
-  await expect(page.getByRole('heading', { name: 'Hill 400' })).toBeVisible()
-  await expect(page.getByText('Lost 2–3')).toBeVisible()
-  for (const value of ['Role Sniper', 'Infantry kills 13', 'Longest life 42:12', 'Squad score 5,183', 'Note –']) {
-    await expect(page.getByRole('button', { name: value, exact: true })).toBeVisible()
-  }
-  await expect(page.getByText(/^Hard to read, and not checked yet: (?!.*Kill score).*Attack score, Defence score and Support score$/)).toBeVisible()
-
-  await page.getByRole('button', { name: 'Squad score 5,183' }).hover()
-  await expect(page.getByRole('button', { pressed: true })).toHaveText('Scoreboard')
-  await page.getByRole('button', { name: 'Deaths 5', exact: true }).click()
-  await expect(page.getByLabel('Deaths', { exact: true })).toBeFocused()
-  await page.getByLabel('Deaths', { exact: true }).fill('6')
-  await expect(page.getByLabel('K/D ratio')).toHaveText('2.17')
-  const misread = 'K/D ratio is 2.60 on the screen, but 2.17 from these kills and deaths'
-  await expect(page.getByText(misread)).toBeVisible()
-  await review(page)
-  await expect(page.getByRole('button', { name: 'Deaths 6', exact: true })).toBeVisible()
-  await expect(page.getByRole('alert').filter({ hasText: misread })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Save anyway' })).toBeVisible()
-  await page.getByRole('button', { name: 'Go back' }).click()
-  await expect(page.getByLabel('Deaths', { exact: true })).toHaveValue('6')
-})
-
-test('without a readable screenshot the match is entered by hand, beside the image', async ({ page }) => {
-  await page.route('**/ocr/**', route => route.abort())
-  await signIn(page, 'tester')
-  await page.getByRole('link', { name: 'Add matches' }).click()
-  await dropScreenshots(page, [{ title: 'WARFARE - FOY', side: 'ALLIES', score: '2-3', kills: 13, deaths: 5 }])
-  await expect(page.getByRole('alert').filter({ hasText: 'by hand' })).toBeVisible()
-  await expect(page.getByLabel('Infantry kills')).toBeEditable()
-  await expect(page.getByRole('img', { name: 'Your screenshot' })).toBeVisible()
 })
 
 test('a match is corrected, and deleted only after asking', async ({ page }) => {
@@ -277,12 +190,12 @@ test('leaving asks before losing what is not saved', async ({ page }) => {
   const question = page.getByRole('alertdialog', { name: 'Leave without saving?' })
   const matches = page.getByRole('navigation').getByRole('link', { name: 'Matches' })
   await signIn(page, 'tester')
-  await page.getByRole('link', { name: 'Add matches' }).click()
+  await openAdd(page)
   await page.getByRole('button', { name: 'Enter by hand' }).click()
   await matches.click()
   await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Add matches' }).click()
+  await openAdd(page)
   await page.getByRole('button', { name: 'Enter by hand' }).click()
   await page.getByLabel('Infantry kills').fill('12')
   await matches.click()
@@ -312,7 +225,7 @@ test('recording, editing and exporting fit a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   await signIn(page, 'tester')
-  await page.getByRole('link', { name: 'Add matches' }).click()
+  await openAdd(page)
   await dropScreenshots(page, [{ title: 'WARFARE - FOY', side: 'ALLIES', score: '2-3', kills: 13, deaths: 5 }, { title: 'WARFARE - KURSK', side: 'ALLIES', score: '2-3', kills: 14, deaths: 5 }])
   await expect(group(page, 'Suggested')).toBeVisible({ timeout: 30_000 })
   expect(await overflow()).toBe(0)

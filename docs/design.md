@@ -340,7 +340,7 @@ One command starts the local Supabase, in Docker, and the app. The ports are not
 
 Only this computer reaches them, as the local database holds the player's real matches behind passwords that anyone can read here. Starting Supabase fails when it is open to the network.
 
-Locally the sign-in page asks for email and password, for the test users: an administrator, a member, and someone not on the allowlist. A fourth belongs to the automatic tests, which delete all of its data. That form is off unless a setting turns it on.
+Locally the sign-in page asks for email and password, for the test users: an administrator, a member, and someone not on the allowlist. Two more belong to the automatic tests, which delete all of their data. That form is off unless a setting turns it on.
 
 ## The first version is ready when
 

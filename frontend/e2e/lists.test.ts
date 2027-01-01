@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { removeAtlantis } from '../../backend/test/local'
-import { pick, signIn } from './app'
+import { openAdd, pick, signIn } from './app'
 import { dropScreenshots } from './screenshot'
 
 test.beforeAll(removeAtlantis)
@@ -9,7 +9,7 @@ test.describe.configure({ mode: 'serial' })
 
 test('a map that a screenshot shows for the first time is added without losing the match', async ({ page }) => {
   await signIn(page, 'admin')
-  await page.getByRole('link', { name: 'Add matches' }).click()
+  await openAdd(page)
   await dropScreenshots(page, [{ title: 'WARFARE - ATLANTIS', side: 'ALLIES', score: '2-3', kills: 13, deaths: 5 }])
   await expect(page.getByText('The screenshot says “ATLANTIS”, which is not in the list.')).toBeVisible({ timeout: 30_000 })
   await pick(page, 'Role', 'Medic')

@@ -17,9 +17,10 @@ $$;
 select pg_temp.add_user('10000000-0000-4000-8000-000000000000', 'admin@hellletlogged.local');
 select pg_temp.add_user('20000000-0000-4000-8000-000000000000', 'player@hellletlogged.local');
 select pg_temp.add_user('30000000-0000-4000-8000-000000000000', 'outsider@hellletlogged.local');
--- For the automatic tests alone, which delete all of its data.
+-- For the automatic tests alone, which delete all of their data.
 select pg_temp.add_user('40000000-0000-4000-8000-000000000000', 'tester@hellletlogged.local');
+select pg_temp.add_user('50000000-0000-4000-8000-000000000000', 'importer@hellletlogged.local');
 
 insert into public.allowlist (email) values
-  ('admin@hellletlogged.local'), ('player@hellletlogged.local'), ('tester@hellletlogged.local');
+  ('admin@hellletlogged.local'), ('player@hellletlogged.local'), ('tester@hellletlogged.local'), ('importer@hellletlogged.local');
 insert into public.profiles (id, name, is_admin) values ('10000000-0000-4000-8000-000000000000', 'Admin', true);
