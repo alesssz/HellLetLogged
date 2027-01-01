@@ -60,6 +60,16 @@ test('the average life weighs each match by its lives', () => {
   expect(overallOf(matches, 'averageLife')).toEqual({ value: 720, matches: 2 })
 })
 
+test('the shares of a score come from matches with both their values', () => {
+  const matches = [
+    match({ killScore: 50, attackScore: 300, defenceScore: 100, supportScore: 50, squadScore: 2000 }),
+    match({ killScore: 0, attackScore: 0, defenceScore: 100, supportScore: 0, squadScore: 1000 }),
+    match({ attackScore: 900 }),
+  ]
+  expect(overallOf(matches, 'attackShare')).toEqual({ value: 0.6, matches: 2 })
+  expect(overallOf(matches, 'squadShare')).toEqual({ value: 0.2, matches: 2 })
+})
+
 test('the usual value is the average of what adds up, and the ratio of the whole group for the rest', () => {
   const matches = [match({ infantryKills: 30, deaths: 1 }), match({ infantryKills: 10, deaths: 9 })]
   expect(usualOf(matches, 'infantryKills').value).toBe(20)

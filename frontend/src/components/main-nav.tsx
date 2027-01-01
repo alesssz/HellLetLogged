@@ -7,7 +7,7 @@ interface Page { href: string, name: string }
 
 const ENTRIES: { name: string, pages: [Page, ...Page[]] }[] = [
   { name: 'Matches', pages: [{ href: '/matches', name: 'Matches' }] },
-  { name: 'Stats', pages: [{ href: '/overview', name: 'Overview' }] },
+  { name: 'Stats', pages: [{ href: '/overview', name: 'Overview' }, { href: '/trends', name: 'Trends' }] },
   { name: 'Roles and maps', pages: [{ href: '/roles', name: 'Roles' }, { href: '/maps', name: 'Maps' }] },
   { name: 'Lists', pages: [{ href: '/lists', name: 'Lists' }] },
 ]

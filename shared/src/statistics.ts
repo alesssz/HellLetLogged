@@ -10,6 +10,7 @@ const CALCULATED = {
   killsAndVehicles: killsAndVehiclesOf,
   totalScore: totalScoreOf,
   matchTime: matchTimeOf,
+  attackAndDefenceScore: ({ attackScore, defenceScore }) => attackScore === null || defenceScore === null ? null : attackScore + defenceScore,
 } satisfies Record<string, (match: Match) => number | null>
 
 /** What can be added up over a group of matches. */
@@ -29,6 +30,8 @@ const OVERALL = {
   accuracy: { part: 'shotsHit', whole: 'shotsFired', ratio: divide },
   efficiency: { part: 'killsAndVehicles', whole: 'shotsFired', ratio: divide },
   averageLife: { part: 'matchTime', whole: 'lives', ratio: divide },
+  attackShare: { part: 'attackScore', whole: 'attackAndDefenceScore', ratio: divide },
+  squadShare: { part: 'totalScore', whole: 'squadScore', ratio: divide },
 } satisfies Record<string, { part: Measure, whole: Measure, ratio: (part: number, whole: number) => number | null }>
 
 export type OverallId = keyof typeof OVERALL

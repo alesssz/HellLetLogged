@@ -3,7 +3,7 @@ import type { History } from '../../src/history'
 import { compare } from '../../src/services/import'
 import { readWorkbook } from '../../src/workbook/read'
 import { LISTS } from '../../../shared/test/lists'
-import { day, workbook, type Row } from '../workbook'
+import { day, lasting, workbook, type Row } from '../workbook'
 
 const read = (file: Buffer) => readWorkbook(file, LISTS)
 
@@ -36,6 +36,13 @@ test('a file that is not the workbook is refused with a reason', async () => {
 test('fields that were not recorded stay empty, never zero', async () => {
   const { toAdd: { matches: [match] } } = await importing([{ Headshots: null, Server: null, Nemesis: null }])
   expect(match).toMatchObject({ headshots: null, server: null, nemesis: null, note: null })
+})
+
+test('lives written as zero were not recorded, and a shortest one of zero was', async () => {
+  const lives = (longest: number, shortest: number, average: number): Row => ({ 'Longest Life': lasting(longest), 'Shortest Life': lasting(shortest), 'Average Life': lasting(average) })
+  const { toAdd: { matches }, report } = await importing([lives(0, 0, 0), lives(600, 0, 200)])
+  expect(matches).toMatchObject([{ longestLife: null, shortestLife: null, averageLife: null }, { longestLife: 600, shortestLife: 0, averageLife: 200 }])
+  expect(report.corrected).toEqual([{ where: 'Match 1', message: 'The lives were “0:00:00”, now empty' }])
 })
 
 test('a K/D different from kills / deaths is kept', async () => {

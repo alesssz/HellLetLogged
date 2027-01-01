@@ -1,7 +1,7 @@
 import { totalOf, usualOf, type Comparable, type Match, type Measure } from '@hell-let-logged/shared'
 import { comparableOf, ENOUGH, fieldOf } from './comparison'
 import type { Field } from './draft'
-import { formatAverage, formatNumber, typeOf } from './format'
+import { formatAverage, formatNumber, formatPeriod, typeOf } from './format'
 
 /** What the matches can be split by. */
 export const GROUPINGS = {
@@ -33,10 +33,20 @@ export function monthsOf(matches: Match[]): MatchGroup[] {
   return months
 }
 
-/** The lines of a chart, from zero to above its highest value. */
-export function scaleOf(highest: number): number[] {
-  const step = [1, 2, 5, 10, 20, 25, 50].find(step => highest / step <= 5) ?? 100
-  return Array.from({ length: Math.ceil(highest / step) + 1 }, (_, line) => line * step)
+/** The year below its first month, or each month when they are few. The first year needs room before the next. */
+export function labelOfMonth(months: string[], index: number): string | null {
+  const month = months[index] ?? ''
+  if (months.length <= 12) return formatPeriod(month).slice(0, 3)
+  return month.endsWith('-01') || (!index && month.slice(5) < '07') ? month.slice(0, 4) : null
+}
+
+const COUNTS = [1, 2, 5, 10, 20, 25, 50, 100]
+
+/** The lines of a chart, a few round steps from its lowest value to its highest. */
+export function scaleOf(highest: number, lowest = 0, steps = COUNTS): number[] {
+  const step = steps.find(step => (highest - lowest) / step <= 5) ?? steps.at(-1) ?? 1
+  const first = Math.floor(lowest / step)
+  return Array.from({ length: Math.max(Math.ceil(highest / step) - first + 1, 2) }, (_, line) => (first + line) * step)
 }
 
 export function daysOf(matches: Match[]): number {
@@ -79,11 +89,16 @@ export function ranked(groups: MatchGroup[], figure: FigureName, lowestFirst: bo
   return { enough: order.filter(enough), few: order.filter(group => !enough(group)) }
 }
 
-export function formatUsual(matches: Match[], id: Comparable): string {
-  const { value } = usualOf(matches, id)
+/** The decimals of what is a part of a whole, and is not on the game's screen. */
+const SHARES: Partial<Record<Comparable, number>> = { won: 0, attackShare: 0, squadShare: 1 }
+
+export function formatComparable(id: Comparable, value: number | null): string {
   if (value === null) return '–'
-  return id === 'won' ? `${Math.round(100 * value)}%` : formatAverage(fieldOf(id), value)
+  const decimals = SHARES[id]
+  return decimals === undefined ? formatAverage(fieldOf(id), value) : `${(100 * value).toFixed(decimals)}%`
 }
+
+export const formatUsual = (matches: Match[], id: Comparable) => formatComparable(id, usualOf(matches, id).value)
 
 export function formatFigure(matches: Match[], figure: FigureName): string {
   const id = FIGURES[figure]

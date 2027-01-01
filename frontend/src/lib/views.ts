@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FigureName } from './analysis'
 import { NO_FILTERS, type Sort } from './matches'
+import type { ChartName } from './trends'
 
 /** How many matches the list shows at first, and adds each time. */
 export const PAGE = 50
@@ -8,6 +9,7 @@ export const PAGE = 50
 /** The pages as the player left them, to find them again after opening another. */
 const views = {
   matches: { search: '', filters: NO_FILTERS, sort: 'Newest first' as Sort, shown: PAGE },
+  trends: { chart: 'K/D' as ChartName, byMatch: false, every: false },
   /** What is chosen in one analysis holds in the others. */
   analyses: { filters: NO_FILTERS, figure: 'Matches' as FigureName, lowestFirst: false, byTime: false },
 }

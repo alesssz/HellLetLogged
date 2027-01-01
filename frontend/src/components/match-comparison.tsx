@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { Card } from './ui/card'
 import { POPUP, QUIET, TRIGGER } from './ui/select'
 
-const TONES = { better: 'text-won-text', worse: 'text-lost-text' }
+export const TONES = { better: 'text-won-text', worse: 'text-lost-text' }
 
 /** An arrow on the values far from the average, and nothing on the others. */
 export function Unusual({ comparison }: { comparison: Comparison | null }) {
