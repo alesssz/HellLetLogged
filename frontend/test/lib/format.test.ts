@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatInput, formatValue, labelOf, parseInput, screenNameOf, writeInput } from '../../src/lib/format'
+import { formatCount, formatInput, formatValue, labelOf, parseInput, screenNameOf, writeInput } from '../../src/lib/format'
 
 test('values are written as on the game\'s screen', () => {
   expect(formatValue('longestLife', 3442)).toBe('57:22')
@@ -39,6 +39,10 @@ test('what is typed is shown as on the screen, and what is missing or wrong as a
   expect(formatInput('accuracy', '8,59')).toBe('8.59%')
   expect(formatInput('match', '2718')).toBe('2718')
   expect([formatInput('deaths', ''), formatInput('deaths', 'ten')]).toEqual(['–', '–'])
+})
+
+test('one is counted in the singular', () => {
+  expect([0, 1, 1200].map(amount => formatCount(amount, 'match', 'matches'))).toEqual(['0 matches', '1 match', '1,200 matches'])
 })
 
 test('fields are named as on the game\'s screen', () => {

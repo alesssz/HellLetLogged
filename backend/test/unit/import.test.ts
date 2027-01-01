@@ -66,6 +66,17 @@ test('a date that cannot be put in order is only reported', async () => {
   expect(toAdd.matches[2]?.date).toBe('2025-01-20')
 })
 
+test('day and month are not swapped when that does not fit either', async () => {
+  for (const date of ['2026-03-02', '2026-05-12']) {
+    const { report } = await importing(played('2026-09-27', '2026-09-28', date, '2026-10-06'))
+    expect(report.suspiciousDates).toMatchObject([{ match: 3, suggested: null }])
+  }
+})
+
+test('matches of the same day are in order', async () => {
+  expect((await importing(played('2026-09-27', '2026-09-27', '2026-09-28'))).report.suspiciousDates).toEqual([])
+})
+
 test('the period of what is added follows the dates used', async () => {
   expect((await importing(SWAPPED)).report.period).toEqual({ from: '2026-09-26', to: '2026-10-06' })
   expect((await importing(SWAPPED, { keepDates: new Set([4]) })).report.period).toEqual({ from: '2026-05-10', to: '2026-10-06' })
@@ -84,8 +95,8 @@ test('a malformed result and a different case are corrected, and said so', async
 })
 
 test('impossible values are imported as written, and reported', async () => {
-  const { toAdd, report } = await importing([{ 'Shots Fired': 0, 'Shots Hit': 31 }])
-  expect(toAdd.matches).toHaveLength(1)
+  const { toAdd, report } = await importing([{ 'Shots Fired': 0, 'Shots Hit': 31 }, { 'Shots Fired': 0, 'Shots Hit': 0 }])
+  expect(toAdd.matches).toHaveLength(2)
   expect(report.impossible).toEqual([{ where: 'Match 1', message: '31 shots hit, but 0 fired' }])
 })
 

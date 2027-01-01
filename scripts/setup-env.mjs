@@ -15,7 +15,7 @@ if (existsSync(file)) {
   }))
   const values = {
     SUPABASE_URL: status.API_URL,
-    SUPABASE_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY ?? status.ANON_KEY,
+    SUPABASE_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY,
     TEST_SIGN_IN: 'true',
   }
   writeFileSync(file, Object.entries(values).map(([name, value]) => `${name}=${value}\n`).join(''))
