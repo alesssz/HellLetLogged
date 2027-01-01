@@ -4,14 +4,21 @@ import { cn } from '@/lib/utils'
 import { Card } from './ui/card'
 
 /** Sections that open one at a time. */
-export function Sections({ title, about, children }: { title: string, about: ReactNode, children: ReactNode }) {
+export function Sections({ title, about, open, onOpen, children }: {
+  title: string
+  about: ReactNode
+  /** The one open, for a page that remembers it. */
+  open?: string
+  onOpen?: (title: string) => void
+  children: ReactNode
+}) {
   return (
     <Card className="@container sm:p-8">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6">
         <h2 className="font-display text-[26px]/[1.1] font-bold">{title}</h2>
         <p className="text-base text-muted-foreground">{about}</p>
       </div>
-      <Accordion.Root type="single" collapsible className="divide-y divide-border border-t border-border">{children}</Accordion.Root>
+      <Accordion.Root type="single" collapsible value={open} onValueChange={onOpen} className="divide-y divide-border border-t border-border">{children}</Accordion.Root>
     </Card>
   )
 }

@@ -4,7 +4,7 @@ import { connectTo } from '../../backend/src/repositories/session'
 import { config, emptyTester, signIn as tokenOf } from '../../backend/test/local'
 import { readWorkbook } from '../../backend/src/workbook/read'
 import { match } from '../../shared/test/match'
-import { choose, openAdd, pick, review, signIn } from './app'
+import { choose, open, openAdd, pick, review, signIn } from './app'
 import { dropScreenshots } from './screenshot'
 
 test.beforeAll(emptyTester)
@@ -72,7 +72,6 @@ test('a session of 5 screenshots is recorded, and no image leaves the browser', 
   page.context().on('request', request => request.url().startsWith('http') && requests.push(request))
   await signIn(page, 'tester')
   await openAdd(page)
-  await expect(page.getByRole('heading', { name: 'Add your matches' })).toBeVisible()
   await dropScreenshots(page, [
     { title: 'WARFARE - FOY', side: 'ALLIES', score: '3-2', kills: 13, deaths: 5 },
     { title: 'OFFENSIVE - KURSK', side: 'AXIS', score: '5-0', kills: 24, deaths: 3 },
@@ -99,6 +98,8 @@ test('a session of 5 screenshots is recorded, and no image leaves the browser', 
     if (index < 4) await expect(page.getByText(`${index + 1} of 5 saved`)).toBeVisible()
   }
   await expect(page.getByRole('heading', { name: '5 matches saved' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Match 5 beat/ })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Infantry kills31Before: 24 in match 4' })).toBeVisible()
   await page.getByRole('link', { name: 'See your matches' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'Sniper' })).toContainText(
     ['Lost 2–3', 'Won 5–0', 'Lost 1–4', 'Won 5–0', 'Won 3–2'].map((result, index) => new RegExp(`${['Tobruk Dawn', 'Carentan Day', 'Hill 400', 'Kursk Day', 'Foy Night'][index] ?? ''}.*${index === 1 ? 'Lost 0–5' : result}`)),
@@ -264,6 +265,8 @@ test('a match is compared with those like it, as many as the player wants in com
   await signIn(page, 'tester')
   await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
   await page.goto('/matches/111')
+  await expect(page.getByRole('heading', { name: /^Match 111 beat \d+ records$/ })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: /^Infantry kills60Before: / })).toBeVisible()
   const better = page.getByRole('region', { name: 'Better than usual' })
   await expect(page.getByText('Averages of your 10 other matches with the same map, type and role.')).toBeVisible()
   await expect(better).toContainText('Infantry kills')
@@ -283,6 +286,29 @@ test('a match is compared with those like it, as many as the player wants in com
   await expect(section(page, 'Weapons')).not.toContainText('As usual')
   await section(page, 'Combat').click()
   await expect(page.getByRole('button', { name: 'Infantry kills higher than usual 60 average 5.0' })).toBeVisible()
+})
+
+test('the distances of the kills are spread, and the longest found by role, party and map', async ({ page }) => {
+  const headers = { Authorization: `Bearer ${await tokenOf('tester')}` }
+  const shots = [
+    { match: 201, map: 'Tobruk Day', role: 'Sniper', longestKill: 2420, longestHeadshot: 340 },
+    { match: 202, map: 'Tobruk Dusk', role: 'Spotter', longestKill: 2310, longestHeadshot: 2310 },
+  ]
+  for (const data of shots) expect((await page.request.post('/api/matches?confirmed=true', { headers, data: match(data) })).status()).toBe(201)
+  await signIn(page, 'tester')
+  await open(page, 'Records')
+  await page.getByRole('button', { name: /^Kill distance/ }).click()
+  await expect(page.getByRole('table', { name: 'Longest kill' }).getByRole('row', { name: /^2401–2500 m 1 / })).toBeVisible()
+  await expect(page.getByRole('row', { name: /^Sniper \d 2,420 m 201 / })).toBeVisible()
+  await page.getByRole('button', { name: 'Map', exact: true }).click()
+  await expect(page.getByRole('row', { name: /^Tobruk \d 2,420 m 201 2,310 m 202$/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Each time of day' }).click()
+  await page.getByRole('row', { name: /^Tobruk Dusk/ }).getByRole('link').first().click()
+  await expect(page.getByText('Match 202,')).toBeVisible()
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.getByRole('link', { name: '← Records' }).click()
+  await expect(page.getByRole('row', { name: /^Tobruk Dusk/ })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 })
 
 test('a match can be read even when the others cannot', async ({ page }) => {

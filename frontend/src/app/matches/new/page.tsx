@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { Loading } from '@/components/access-pages'
 import { DropZone, FileButton } from '@/components/files'
+import { everyMatch } from '@/components/history'
 import { ImportMatches } from '@/components/import-matches'
 import { MatchForm } from '@/components/match-form'
 import { MatchQueue } from '@/components/match-queue'
@@ -12,6 +13,7 @@ import { MatchReview } from '@/components/match-review'
 import { Message } from '@/components/message'
 import { PageBar } from '@/components/page-bar'
 import { PageTitle } from '@/components/page-title'
+import { Beaten } from '@/components/records'
 import { Actions, Scene } from '@/components/scene'
 import { Screenshot, type Picture } from '@/components/screenshot'
 import { useSession } from '@/components/session'
@@ -64,12 +66,20 @@ export default function NewMatchesPage() {
   const [reviewing, setReviewing] = useState(false)
   const [field, setField] = useState<Field | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [recorded, setRecorded] = useState<Match[]>([])
+  const [history, setHistory] = useState<Match[]>()
 
   const load = useCallback(() => {
     api<MatchSummary[]>('GET', '/matches').then(setMatches, (error: unknown) => setError(messageOf(error)))
   }, [])
   useEffect(load, [load])
   const excel = useWorkbook(load)
+
+  const started = recorded.length > 0
+  useEffect(() => {
+    // Without it only the notice of the records is missing: the matches are saved.
+    if (started) everyMatch().then(setHistory, () => undefined)
+  }, [started])
 
   const change = (id: string, changes: (draft: Draft) => Partial<Draft>) =>
     setDrafts(all => all.map(draft => draft.id === id ? { ...draft, ...changes(draft) } : draft))
@@ -134,6 +144,7 @@ export default function NewMatchesPage() {
     />
   )
   const message = <Message error={excel.error ?? error} success={excel.busy ?? (drafts.length && !queue.length ? 'Reading…' : null)} />
+  const beaten = history && recorded.map(match => <Beaten key={match.match} match={match} matches={[...history, ...recorded]} />)
   const buttons = (secondary: boolean) => (
     <Actions>
       <FileButton accept="image/*" multiple secondary={secondary} onFiles={files => void add(files)}>{secondary ? 'Add screenshots' : 'Choose screenshots'}</FileButton>
@@ -170,6 +181,7 @@ export default function NewMatchesPage() {
                 <Link href="/matches" className={buttonVariants({ className: 'self-start' })}>See your matches</Link>
                 {message}
                 {buttons(true)}
+                {beaten}
               </Scene>
             )
           : (
@@ -206,6 +218,7 @@ export default function NewMatchesPage() {
     // The review has shown the warnings.
     await api('POST', '/matches?confirmed=true', match)
     setMatches((all = []) => [match, ...all].toSorted((a, b) => b.match - a.match))
+    setRecorded(all => [...all, match])
     change(id, () => ({ state: 'saved' }))
     show(next?.id)
   }
@@ -222,6 +235,7 @@ export default function NewMatchesPage() {
           {buttons(true)}
         </div>
         {message}
+        {beaten?.at(-1)}
         {queue.length > 1 && (
           <MatchQueue
             current={id}

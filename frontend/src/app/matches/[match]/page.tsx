@@ -1,12 +1,13 @@
 'use client'
 
-import { fromTable, killDeathRatio, type Comparable, type Match, type MatchSummary, type MatchTable } from '@hell-let-logged/shared'
+import { killDeathRatio, type Comparable, type Match, type MatchSummary } from '@hell-let-logged/shared'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { use, useEffect, useState, type ReactNode } from 'react'
 import { Loading } from '@/components/access-pages'
 import { Cover } from '@/components/cover'
 import { Figures } from '@/components/figures'
+import { everyMatch } from '@/components/history'
 import { Landscape } from '@/components/landscape'
 import { ComparedWith, StoodOut, Unusual } from '@/components/match-comparison'
 import { MatchEditor } from '@/components/match-editor'
@@ -14,6 +15,7 @@ import { Outcome } from '@/components/match-row'
 import { MatchSections } from '@/components/match-sections'
 import { Message } from '@/components/message'
 import { PageBar } from '@/components/page-bar'
+import { Beaten } from '@/components/records'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Unsaved } from '@/components/unsaved'
 import { api } from '@/lib/auth'
@@ -22,8 +24,9 @@ import { completed, valuesOf, type Field, type Values } from '@/lib/draft'
 import { formatAverage, formatDate, formatInput, formatValue } from '@/lib/format'
 import { messageOf } from '@/lib/utils'
 
-export default function MatchPage({ params }: PageProps<'/matches/[match]'>) {
+export default function MatchPage({ params, searchParams }: PageProps<'/matches/[match]'>) {
   const { match: number } = use(params)
+  const back = use(searchParams).from === 'records' ? { to: 'Records', href: '/records' } : undefined
   const [match, setMatch] = useState<Match>()
   const [numbers, setNumbers] = useState<number[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -36,15 +39,14 @@ export default function MatchPage({ params }: PageProps<'/matches/[match]'>) {
     }, (error: unknown) => setError(messageOf(error)))
   }, [number])
 
-  // Far larger than the match, which does not wait for it.
   useEffect(() => {
-    api<MatchTable>('GET', '/matches/all').then(table => setHistory({ matches: fromTable(table) }), (error: unknown) => setHistory({ error: messageOf(error) }))
+    everyMatch().then(matches => setHistory({ matches }), (error: unknown) => setHistory({ error: messageOf(error) }))
   }, [])
 
-  if (match && !error) return <MatchDetail key={match.match} {...{ match, numbers, history }} onChange={setMatch} />
+  if (match && !error) return <MatchDetail key={match.match} {...{ match, numbers, history, back }} onChange={setMatch} />
   return (
     <>
-      <PageBar />
+      <PageBar back={back} />
       {error ? <Message error={error} /> : <Loading />}
     </>
   )
@@ -56,7 +58,14 @@ interface History {
   error?: string
 }
 
-function MatchDetail({ match, numbers, history, onChange }: { match: Match, numbers: number[], history: History, onChange: (match: Match) => void }) {
+function MatchDetail({ match, numbers, history, back, onChange }: {
+  match: Match
+  numbers: number[]
+  history: History
+  /** Where it was opened from, unless it was the matches. */
+  back?: { to: string, href: string }
+  onChange: (match: Match) => void
+}) {
   const router = useRouter()
   const [chosen, setChosen] = useState<Criterion[]>()
   const same = chosen ?? usualCriteria(match, history.matches ?? [])
@@ -85,7 +94,7 @@ function MatchDetail({ match, numbers, history, onChange }: { match: Match, numb
 
   return (
     <div>
-      <PageBar>
+      <PageBar back={back}>
         {!editing && (
           <>
             <Neighbour name="Match before" arrow="←" match={numbers[numbers.indexOf(match.match) + 1]} />
@@ -98,6 +107,7 @@ function MatchDetail({ match, numbers, history, onChange }: { match: Match, numb
       <MatchCover values={values} />
       <div className="mx-auto flex w-full max-w-(--page) flex-col gap-7.5 px-4 pt-5 pb-10 sm:gap-10 sm:px-7 sm:pt-7 sm:pb-16">
         {!editing && <Message success={saved ? 'Saved' : null} />}
+        {!editing && history.matches && <Beaten match={match} matches={history.matches} />}
         <MatchFigures values={values} match={editing ? undefined : match} others={others}>
           {history.matches && others
             ? <ComparedWith {...{ match, others, same }} matches={history.matches} chosen={chosen !== undefined} onChange={setChosen} />
