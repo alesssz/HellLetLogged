@@ -8,6 +8,6 @@ const PORT = 3301
 const envFile = join(import.meta.dirname, '../../.env')
 if (existsSync(envFile)) process.loadEnvFile(envFile)
 
-createApi(process.env).listen(PORT, () => {
+createApi(process.env).listen(PORT, 'localhost', () => {
   console.log(`API on http://localhost:${PORT}/api/health`)
 })
