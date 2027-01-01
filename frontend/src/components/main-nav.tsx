@@ -5,26 +5,44 @@ import { usePathname } from 'next/navigation'
 
 interface Page { href: string, name: string }
 
-const ENTRIES: { name: string, pages: [Page, ...Page[]] }[] = [
-  { name: 'Matches', pages: [{ href: '/matches', name: 'Matches' }] },
-  { name: 'Stats', pages: [{ href: '/overview', name: 'Overview' }, { href: '/trends', name: 'Trends' }] },
-  { name: 'Roles and maps', pages: [{ href: '/roles', name: 'Roles' }, { href: '/maps', name: 'Maps' }] },
-  { name: 'Lists', pages: [{ href: '/lists', name: 'Lists' }] },
+interface Entry {
+  name: string
+  /** Where there is little room. */
+  short?: string
+  /** The path of a drawing 24 by 24. */
+  icon: string
+  pages: [Page, ...Page[]]
+}
+
+const ENTRIES: Entry[] = [
+  { name: 'Matches', icon: 'M4 6h16M4 12h16M4 18h10', pages: [{ href: '/matches', name: 'Matches' }] },
+  { name: 'Stats', icon: 'M4 20v-9M10 20V4M16 20v-6M21 20H3', pages: [{ href: '/overview', name: 'Overview' }, { href: '/trends', name: 'Trends' }] },
+  { name: 'Roles and maps', short: 'Roles', icon: 'M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4ZM9 4v13M15 7v13', pages: [{ href: '/roles', name: 'Roles' }, { href: '/maps', name: 'Maps' }] },
+  { name: 'Records', icon: 'M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v5M8 20h8', pages: [{ href: '/records', name: 'Records' }] },
+  { name: 'Lists', icon: 'm4 6 1.5 1.5L8 5M4 13l1.5 1.5L8 12M4 20l1.5 1.5L8 19M12 6h8M12 13h8M12 20h8', pages: [{ href: '/lists', name: 'Lists' }] },
 ]
 
-/** In the header on a PC, at the bottom of a smaller screen. An entry opens the first of its pages. */
+/** In the header on a PC, at the bottom of a smaller screen with a drawing above each name. An entry opens the first of its pages. */
 export function MainNav() {
   const pathname = usePathname()
   return (
-    <nav aria-label="Main" className="flex flex-1 gap-1 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:justify-around max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:p-2">
-      {ENTRIES.map(({ name, pages }) => (
+    <nav aria-label="Main" className="flex flex-1 gap-1 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:justify-center max-lg:gap-0 max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:px-1 max-lg:py-1.5">
+      {ENTRIES.map(({ name, short, icon, pages }) => (
         <Link
           key={name}
           href={pages[0].href}
           aria-current={pages.some(({ href }) => href === pathname) ? 'page' : undefined}
-          className="rounded-[10px] px-4 py-2.5 font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-primary max-sm:px-2"
+          className="rounded-[10px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:text-primary max-lg:max-w-30 max-lg:flex-auto max-lg:py-1.5 max-lg:text-center max-lg:text-[13.5px]/tight lg:px-4 lg:py-2.5 lg:aria-[current=page]:bg-card"
         >
-          {name}
+          <svg viewBox="0 0 24 24" aria-hidden className="mx-auto mb-1 size-5.75 fill-none stroke-current stroke-2 lg:hidden" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
+          {short
+            ? (
+                <>
+                  <span className="lg:hidden">{short}</span>
+                  <span className="max-lg:hidden">{name}</span>
+                </>
+              )
+            : name}
         </Link>
       ))}
     </nav>

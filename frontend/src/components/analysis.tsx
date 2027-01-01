@@ -21,7 +21,7 @@ export function Analysis({ title, children }: { title: string, children: (matche
 }
 
 /** How many there are, and the ways to look at them. */
-export function Controls({ about, children }: { about: string, children: ReactNode }) {
+export function Controls({ about, children }: { about: string, children?: ReactNode }) {
   return (
     <div className="-my-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-muted-foreground">
       <p role="status">{about}</p>

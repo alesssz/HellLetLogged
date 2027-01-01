@@ -13,13 +13,16 @@ const Matches = createContext<Match[]>([])
 /** Every match of the player, with every value. */
 export const useHistory = () => useContext(Matches)
 
+/** Far larger than a single match, which never waits for it. */
+export const everyMatch = async () => fromTable(await api<MatchTable>('GET', '/matches/all'))
+
 /** Loads the matches once for the pages it holds. */
 export function History({ children }: { children: ReactNode }) {
   const [matches, setMatches] = useState<Match[]>()
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    api<MatchTable>('GET', '/matches/all').then(table => setMatches(fromTable(table)), (error: unknown) => setError(messageOf(error)))
+    everyMatch().then(setMatches, (error: unknown) => setError(messageOf(error)))
   }, [])
 
   if (error) return <Message error={error} />

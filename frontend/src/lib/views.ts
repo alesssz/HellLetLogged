@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FigureName } from './analysis'
 import { NO_FILTERS, type Sort } from './matches'
+import type { DistanceGrouping } from './records'
 import type { ChartName } from './trends'
 
 /** How many matches the list shows at first, and adds each time. */
@@ -10,6 +11,7 @@ export const PAGE = 50
 const views = {
   matches: { search: '', filters: NO_FILTERS, sort: 'Newest first' as Sort, shown: PAGE },
   trends: { chart: 'K/D' as ChartName, byMatch: false, every: false },
+  records: { section: 'Combat', by: 'Role' as DistanceGrouping },
   /** What is chosen in one analysis holds in the others. */
   analyses: { filters: NO_FILTERS, figure: 'Matches' as FigureName, lowestFirst: false, byTime: false },
 }

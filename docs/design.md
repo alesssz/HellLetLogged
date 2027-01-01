@@ -198,8 +198,7 @@ Every analysis in the workbook has a place in the app. Sheets that show the same
 | **Roles** | Totals and averages of each role | `Activity Overview`, the counts in `Stat & Records` |
 | **Maps** | Totals and averages of each map, its times of day together or apart | `Map Overview` |
 | **Trends** | Charts of results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match, each with its trend line; the share of the score from attack and from defence, and the player's share of the squad's; each role's latest matches beside those before | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
-| **Records** | Best values ever, each with the one it beat, and a notice when a new match beats one | `Stat & Records` |
-| **Kill distance** | Longest kills and headshots by role, party and map, and how they spread over distance | `Rankings of Kill Distance` |
+| **Records** | Best values ever, each with the one it beat, and a notice when a new match beats one; longest kills and headshots by role, party and map, and how they spread over distance | `Stat & Records`, `Rankings of Kill Distance` |
 | **To improve** | Pairs of map and role with a K/D of 1 or less, stating how many matches each covers | `Improvement Plan` |
 | **Opponents** | Nemeses and victims, by nickname and by clan | `Victim-Nemesis Pivot`, `Victim-Nemesis Analysis` |
 | **Servers** | Matches played on each server, and their share | `Presence on Servers` |
@@ -209,7 +208,7 @@ The workbook also estimates how many matches were played before the first record
 
 The last sheet, `Tabs`, holds the lists of maps, types, roles and parties, which the administrator keeps in the app.
 
-Matches, Overview, Roles, Maps and Trends share the same filters, each with any number of choices:
+Matches, Overview, Roles, Maps, Trends and Records share the same filters, each with any number of choices:
 
 - **Period:** a year, or the last 30 days, 90 days or 12 months.
 - **Map:** the place and the time of day, chosen apart.
@@ -232,6 +231,17 @@ Each choice shows how many matches it would leave, given the other filters. What
 - **A trend is told only when it is clear,** its slope more than twice its margin of error. Otherwise the chart says that the figure is steady, as most changes between months are chance.
 - **Months with fewer than 10 matches** are hollow points.
 - **Each role** has its latest 10 matches beside all those before: a single month often has one or two. Choosing a role turns the whole page into its charts.
+
+### Records
+
+- **Six records are large**, those that matter most. The others open by section, with the distances of the kills among them.
+- **A record belongs to the first match that reached it,** and says how many equalled it since. Beside it is the one it beat, found in the history: the workbook has it typed by hand.
+- **Accuracy and efficiency need at least 50 shots.** Otherwise eight shots and eight hits would hold the record for ever.
+- **The worst values,** such as the most deaths, are listed apart, and no notice celebrates them.
+- **The notice** is on the page of a match as long as it holds a record it took from another, and appears as soon as a new match is saved.
+- **Each record opens its match,** which leads back to the records as they were left.
+- **With a filter,** they are the records of a role, a map or a year.
+- **The game gives one distance for a match,** that of its longest kill. It can be zero in a match with kills: those matches are counted apart.
 
 ### Rules of calculation
 
@@ -262,13 +272,13 @@ Dark, in the colours of the game. Landscapes drawn for the app stand for the map
 | Matches | Matches, each opening its page |
 | Stats | Overview, Trends, To improve, Progress |
 | Roles and maps | Roles, Maps, Servers |
-| Records | Best values, Kill distance |
+| Records | Records |
 | Opponents | Opponents |
 | Lists | The names the app accepts, apart from the statistics on them |
 | Account, under the player's initial | Members, Export, Profile, Allowlist, Sign out |
 
 - **On a PC** the entries are in a bar at the top, beside a button to add matches. A bar rather than a side menu: the entries are few, and tables need the width.
-- **On a phone or a tablet** the same entries are at the bottom of the screen.
+- **On a phone or a tablet** the same entries are at the bottom of the screen, each a drawing above a short name.
 - **An entry opens its first section.** The others are tabs at the top of each of its pages, and only there.
 - **A section enters the menu once it exists.** The menu never leads to an empty page.
 

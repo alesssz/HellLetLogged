@@ -164,8 +164,8 @@ The figures of each point are checked against the workbook's sheets: a differenc
 - *Check:* monthly totals equal those of `Game Trend`; a role's months are compared with `Skill trend`.
 
 **5.5 Records and kill distance**
-- Best values ever, each linked to its match, with a notice when one is beaten.
-- The K/D record uses the calculated value, not the original.
+- Best values ever, each linked to its match and with the one it beat, and a notice when one is beaten.
+- The K/D record uses the calculated value, not the original. Accuracy and efficiency need at least 50 shots.
 - Longest kills and headshots by role, party and map, and their spread over distance.
 - *Check:* against `Stat & Records` and `Rankings of Kill Distance`.
 
