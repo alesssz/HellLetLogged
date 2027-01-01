@@ -39,6 +39,10 @@ test.each([{ shortestLife: 101 }, { averageLife: 1001 }])('lives must go from th
   expect(messages(changes)).toEqual(['The average life is not between the shortest and the longest'])
 })
 
+test('a single life is the shortest, the average and the longest', () => {
+  expect(messages({ shortestLife: 100, longestLife: 100 })).toEqual([])
+})
+
 test('a missing value contradicts nothing', () => {
   expect(inconsistencies(match({ headshots: 5, shotsHit: 5 }))).toEqual([])
 })

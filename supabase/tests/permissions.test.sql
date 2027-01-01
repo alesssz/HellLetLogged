@@ -41,14 +41,20 @@ select is_empty(
   $$ select table_name, privilege_type from information_schema.role_table_grants
      where table_schema = 'public' and grantee in ('anon', 'PUBLIC') $$,
   'signed-out visitors have no privilege on any table');
+select is_empty(
+  $$ select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') $$,
+  'nor can they run any function');
 
 set local role authenticated;
 
 -- What belongs to a user ------------------------------------------------------
-create temporary table owned (name text, touch text) on commit drop;
+create temporary table owned (name text, touch text, added text) on commit drop;
 insert into owned values
-  ('matches', 'note = ''x'''), ('role_levels', 'level = 4'),
-  ('clan_tags', 'tag = ''XYZ'''), ('player_progress', 'hours_played = 1');
+  ('matches', 'note = ''x''', '(user_id, match, date, map, type, party, role, result, infantry_kills, deaths)
+    values (%L, 2, ''2026-01-01'', ''Kursk Day'', ''Warfare'', ''USA'', ''Medic'', ''5-0'', 1, 1)'),
+  ('role_levels', 'level = 4', '(user_id, role, level) values (%L, ''Sniper'', 1)'),
+  ('clan_tags', 'tag = ''XYZ''', '(user_id, tag) values (%L, ''NEW'')'),
+  ('player_progress', 'hours_played = 1', '(user_id, hours_played) values (%L, 1)');
 
 select pg_temp.become('a');
 select results_eq(format('select user_id from public.%I', name), array['aaaaaaaa-0000-4000-8000-000000000000'::uuid],
@@ -61,14 +67,10 @@ select isnt_empty(format('update public.%I set %s returning 1', name, touch),
   'a member changes their own ' || name) from owned;
 select throws_ok(format($$ update public.%I set user_id = 'bbbbbbbb-0000-4000-8000-000000000000' $$, name), '42501', null,
   'a member cannot give their ' || name || ' to another') from owned;
-select throws_ok(
-  $$ insert into public.matches (user_id, match, date, map, type, party, role, result, infantry_kills, deaths)
-     values ('bbbbbbbb-0000-4000-8000-000000000000', 2, '2026-01-01', 'Kursk Day', 'Warfare', 'USA', 'Medic', '5-0', 1, 1) $$,
-  '42501', null, 'a member cannot add matches for another');
-select throws_ok($$ insert into public.role_levels (user_id, role, level) values ('bbbbbbbb-0000-4000-8000-000000000000', 'Sniper', 1) $$,
-  '42501', null, 'a member cannot add role levels for another');
-select throws_ok($$ insert into public.clan_tags (user_id, tag) values ('bbbbbbbb-0000-4000-8000-000000000000', 'NEW') $$,
-  '42501', null, 'a member cannot add clan tags for another');
+select throws_ok(format('insert into public.%I ' || added, name, 'bbbbbbbb-0000-4000-8000-000000000000'), '42501', null,
+  'a member cannot add ' || name || ' for another') from owned;
+select throws_ok($$ insert into public.profiles (id, name) values ('eeeeeeee-0000-4000-8000-000000000000', 'Emil') $$, '42501', null,
+  'nor create the profile of another');
 
 -- Sharing ---------------------------------------------------------------------
 select results_eq('select name from public.profiles', array['Anna'], 'members who do not share stay hidden');
@@ -94,10 +96,16 @@ select is_empty(format('select 1 from public.%I', name), 'whoever leaves the all
 select pg_temp.become('c');
 select is_empty(format('select 1 from public.%I', name), 'whoever is not on the allowlist reads no ' || name) from owned;
 select is_empty('select 1 from public.profiles', 'whoever is not on the allowlist reads no profile, not even their own');
-select throws_ok(
-  $$ insert into public.matches (match, date, map, type, party, role, result, infantry_kills, deaths)
-     values (2, '2026-01-01', 'Kursk Day', 'Warfare', 'USA', 'Medic', '5-0', 1, 1) $$,
-  '42501', null, 'whoever is not on the allowlist adds no match');
+select throws_ok(format('insert into public.%I ' || added, name, auth.uid()), '42501', null, 'whoever is not on the allowlist adds no ' || name) from owned;
+-- Without a condition, a statement does not go through the policies for reading.
+select lives_ok(format('update public.%I set %s', name, touch), 'changing ' || name || ' does nothing') from owned;
+select lives_ok(format('delete from public.%I', name), 'nor does deleting ' || name) from owned;
+reset role;
+select is_empty(format('select 1 from public.%I where user_id = ''cccccccc-0000-4000-8000-000000000000'' and %s', name, touch),
+  'their ' || name || ' have not changed') from owned;
+select isnt_empty(format('select 1 from public.%I where user_id = ''cccccccc-0000-4000-8000-000000000000''', name),
+  'their ' || name || ' are still there') from owned;
+set local role authenticated;
 select results_eq('select is_member, is_admin from public.my_access()', $$ values (false, false) $$, 'they are told they are not a member');
 select pg_temp.become('e');
 select results_eq('select is_member from public.my_access()', array[false], 'an unconfirmed address does not count');
@@ -110,6 +118,7 @@ select is_empty('select 1 from public.allowlist', 'a member does not read the al
 select throws_ok($$ insert into public.allowlist (email) values ('x@test.local') $$, '42501', null, 'a member does not add to the allowlist');
 select is_empty('delete from public.allowlist returning 1', 'a member does not remove from the allowlist');
 select throws_ok('update public.profiles set is_admin = true', '42501', null, 'nobody makes themselves administrator');
+select throws_ok($$ insert into public.profiles (id, name, is_admin) values (auth.uid(), 'Anna', true) $$, '42501', null, 'not even with a new profile');
 select pg_temp.become('d');
 select results_eq('select is_member, is_admin from public.my_access()', $$ values (true, true) $$, 'the administrator is told so');
 select isnt_empty('select 1 from public.allowlist', 'the administrator reads the allowlist');
@@ -118,6 +127,11 @@ select isnt_empty($$ delete from public.allowlist where email = 'new@test.local'
 select is_empty($$ delete from public.allowlist where email = 'dora@test.local' returning 1 $$, 'but cannot remove themselves');
 select results_eq('select user_id from public.matches', array['dddddddd-0000-4000-8000-000000000000'::uuid],
   'the administrator does not read private matches');
+
+reset role;
+delete from public.allowlist where email = 'dora@test.local';
+set local role authenticated;
+select results_eq('select is_member, is_admin from public.my_access()', $$ values (false, false) $$, 'an administrator off the allowlist is one no more');
 
 reset role;
 set local role anon;
