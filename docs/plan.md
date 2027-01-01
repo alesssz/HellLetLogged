@@ -156,10 +156,16 @@ The phases that lead to the first version described in the [design](design.md).
 - An unknown address and an unexpected error have a page in the app's style, with a way back.
 - *Check:* sign-in works with Google and with nothing else, a full workbook imports within Vercel's limits, too many requests are refused, the headers are there without blocking sign-in or the screenshot reader, and the permission tests pass online.
 
-**5.3 Backups**
+**5.3 Automatic deployment**
+- Every merge into `main` updates what is online, in this order: the checks pass, the new migrations reach the online database, the new version of the site goes live. When a step fails, the ones after it do not run.
+- The old version still runs while the database changes, so a migration must suit both: what is no longer needed is removed by a later one.
+- The address of the online database is a secret of the repository on GitHub, which only `main` can read. The test users never reach it.
+- *Check:* a merge with a migration puts both online by itself, and one whose migration fails leaves the site as it was.
+
+**5.4 Backups**
 - The free plan is not to be relied on for backups: the app reminds users to export their data now and then.
 
-**5.4 The player's trial**
+**5.5 The player's trial**
 - They import their workbook and record the matches of a few sessions.
 - The 98% target is measured on about 10 of their screenshots.
 - Errors and annoyances are collected before the analyses start.
