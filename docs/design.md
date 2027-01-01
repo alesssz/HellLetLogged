@@ -278,7 +278,7 @@ Dark, in the colours of the game. Landscapes drawn for the app stand for the map
 | Account, under the player's initial | Members, Export, Profile, Allowlist, Sign out |
 
 - **On a PC** the entries are in a bar at the top, beside a button to add matches. A bar rather than a side menu: the entries are few, and tables need the width.
-- **On a phone or a tablet** the same entries are at the bottom of the screen, each a drawing above a short name.
+- **On a phone, a tablet or a narrow window** the same entries are at the bottom of the screen, each a drawing above a short name.
 - **An entry opens its first section.** The others are tabs at the top of each of its pages, and only there.
 - **A section enters the menu once it exists.** The menu never leads to an empty page.
 

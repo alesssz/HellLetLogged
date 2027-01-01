@@ -26,20 +26,20 @@ const ENTRIES: Entry[] = [
 export function MainNav() {
   const pathname = usePathname()
   return (
-    <nav aria-label="Main" className="flex flex-1 gap-1 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:justify-center max-lg:gap-0 max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:px-1 max-lg:py-1.5">
+    <nav aria-label="Main" className="flex flex-1 gap-1 max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:justify-center max-xl:gap-0 max-xl:border-t max-xl:border-border max-xl:bg-background max-xl:px-1 max-xl:py-1.5">
       {ENTRIES.map(({ name, short, icon, pages }) => (
         <Link
           key={name}
           href={pages[0].href}
           aria-current={pages.some(({ href }) => href === pathname) ? 'page' : undefined}
-          className="rounded-[10px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:text-primary max-lg:max-w-30 max-lg:flex-auto max-lg:py-1.5 max-lg:text-center max-lg:text-[13.5px]/tight lg:px-4 lg:py-2.5 lg:aria-[current=page]:bg-card"
+          className="rounded-[10px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:text-primary max-xl:max-w-30 max-xl:flex-auto max-xl:py-1.5 max-xl:text-center max-xl:text-[13.5px]/tight xl:px-4 xl:py-2.5 xl:aria-[current=page]:bg-card"
         >
-          <svg viewBox="0 0 24 24" aria-hidden className="mx-auto mb-1 size-5.75 fill-none stroke-current stroke-2 lg:hidden" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden className="mx-auto mb-1 size-5.75 fill-none stroke-current stroke-2 xl:hidden" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
           {short
             ? (
                 <>
-                  <span className="lg:hidden">{short}</span>
-                  <span className="max-lg:hidden">{name}</span>
+                  <span className="xl:hidden">{short}</span>
+                  <span className="max-xl:hidden">{name}</span>
                 </>
               )
             : name}

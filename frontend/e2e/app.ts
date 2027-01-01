@@ -9,8 +9,11 @@ export async function signIn(page: Page, name: string, password = 'hellletlogged
 
 export const open = (page: Page, entry: string) => page.getByRole('banner').getByRole('link', { name: entry }).click()
 
-/** From the header: a page without matches yet has a second link. */
-export const openAdd = (page: Page) => open(page, 'Add matches')
+/** From the header: a page without matches yet has a second link. Waits, or a file could be dropped on the page before. */
+export async function openAdd(page: Page) {
+  await open(page, 'Add matches')
+  await page.getByRole('heading', { name: 'Add your matches' }).waitFor()
+}
 
 export const review = (page: Page) => page.getByRole('button', { name: 'Review the match' }).click()
 

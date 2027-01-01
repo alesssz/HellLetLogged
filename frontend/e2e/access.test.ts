@@ -110,7 +110,7 @@ test('every page fits a phone', async ({ page }) => {
 test('the menu fits phones and tablets', async ({ page }) => {
   await signIn(page, 'admin')
   const nav = page.getByRole('navigation', { name: 'Main' })
-  for (const width of [360, 640, 768, 1024]) {
+  for (const width of [360, 640, 1024, 1280]) {
     await page.setViewportSize({ width, height: 740 })
     await expect(nav).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)

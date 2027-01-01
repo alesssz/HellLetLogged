@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${text.variable} ${titles.variable} ${name.variable}`}>
-      <body className="flex min-h-dvh flex-col font-sans text-lg/normal tabular-nums antialiased max-lg:has-[nav]:pb-18">
+      <body className="flex min-h-dvh flex-col font-sans text-lg/normal tabular-nums antialiased max-xl:has-[nav]:pb-18">
         <SessionGate>{children}</SessionGate>
         <footer className="px-6 py-4 text-center text-sm text-muted-foreground">
           An unofficial app, not affiliated with the makers of Hell Let Loose.

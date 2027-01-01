@@ -72,7 +72,6 @@ test('a session of 5 screenshots is recorded, and no image leaves the browser', 
   page.context().on('request', request => request.url().startsWith('http') && requests.push(request))
   await signIn(page, 'tester')
   await openAdd(page)
-  await expect(page.getByRole('heading', { name: 'Add your matches' })).toBeVisible()
   await dropScreenshots(page, [
     { title: 'WARFARE - FOY', side: 'ALLIES', score: '3-2', kills: 13, deaths: 5 },
     { title: 'OFFENSIVE - KURSK', side: 'AXIS', score: '5-0', kills: 24, deaths: 3 },
