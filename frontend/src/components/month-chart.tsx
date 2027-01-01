@@ -1,5 +1,5 @@
 import { Tooltip } from 'radix-ui'
-import { formatUsual, monthsOf, scaleOf } from '@/lib/analysis'
+import { formatUsual, labelOfMonth, monthsOf, scaleOf } from '@/lib/analysis'
 import { formatCount, formatPeriod } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Match } from '@hell-let-logged/shared'
@@ -11,12 +11,7 @@ export function MonthChart({ matches, period, onChoose }: { matches: Match[], pe
   const months = monthsOf(matches)
   const lines = scaleOf(Math.max(...months.map(([, { length }]) => length)))
   const highest = lines.at(-1) ?? 1
-
-  /** The year below its first month, or each month when they are few. The first year needs room before the next. */
-  function labelOf(month: string, index: number) {
-    if (months.length <= 12) return formatPeriod(month).slice(0, 3)
-    return month.endsWith('-01') || (!index && month.slice(5) < '07') ? month.slice(0, 4) : null
-  }
+  const names = months.map(([month]) => month)
 
   return (
     <Card className="sm:p-8">
@@ -43,7 +38,7 @@ export function MonthChart({ matches, period, onChoose }: { matches: Match[], pe
           <div className="absolute inset-0 flex gap-px sm:gap-0.5">
             {months.map(([month, played], index) => {
               const won = wonOf(played)
-              const label = labelOf(month, index)
+              const label = labelOfMonth(names, index)
               const result = `${formatCount(played.length, 'match', 'matches')}, ${won} won`
               return (
                 <Tooltip.Root key={month}>

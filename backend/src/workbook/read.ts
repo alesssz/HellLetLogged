@@ -87,6 +87,11 @@ function readMatches(workbook: Workbook, lists: Lists): Pick<WorkbookContents, '
         if (reading.corrected) corrections.push(`${field.header} was “${reading.corrected}”, now “${reading.value}”`)
         return [field.id, reading.value]
       })) as Omit<Match, 'note'>
+      // No match is without a life: the workbook has zeros where they were not recorded.
+      if (match.longestLife === 0) {
+        Object.assign(match, { longestLife: null, shortestLife: null, averageLife: null })
+        corrections.push('The lives were “0:00:00”, now empty')
+      }
       if (missing.length) throw new Error(missing.join('. '))
       if (matches.has(match.match)) throw new Error('It appears more than once: only the first is used')
       matches.set(match.match, { ...match, note: noteOf(row) })

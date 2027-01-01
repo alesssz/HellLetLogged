@@ -176,6 +176,7 @@ The app and the workbook are used side by side for a while. New matches are ente
 | Case | Handling |
 |---|---|
 | Fields not recorded in older matches | Left empty, never zero, and out of averages |
+| Lives written as zero, the longest included | Left empty, and reported: no match is without a life |
 | K/D different from kills / deaths | The original is kept beside the calculated one |
 | Date out of sequence | Reported. If swapping day and month puts it in order, that date is proposed, and the player can keep the written one |
 | Malformed result with an obvious reading (`0--5`) | Corrected, and reported |
@@ -196,7 +197,7 @@ Every analysis in the workbook has a place in the app. Sheets that show the same
 | **Overview** | Totals, averages and wins, by month, year, party, type and role | `Activity Overview`, `Summary` with its filters, the counts and charts in `Stat & Records` |
 | **Roles** | Totals and averages of each role | `Activity Overview`, the counts in `Stat & Records` |
 | **Maps** | Totals and averages of each map, its times of day together or apart | `Map Overview` |
-| **Trends** | Charts of results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match, each with its trend line; the share of the score from attack and from defence, and the player's share of the squad's; each role's latest month against its past average | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
+| **Trends** | Charts of results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match, each with its trend line; the share of the score from attack and from defence, and the player's share of the squad's; each role's latest matches beside those before | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
 | **Records** | Best values ever, each with the one it beat, and a notice when a new match beats one | `Stat & Records` |
 | **Kill distance** | Longest kills and headshots by role, party and map, and how they spread over distance | `Rankings of Kill Distance` |
 | **To improve** | Pairs of map and role with a K/D of 1 or less, stating how many matches each covers | `Improvement Plan` |
@@ -224,6 +225,14 @@ Each choice shows how many matches it would leave, given the other filters. What
 - **Roles and Maps** are rows, in order of the figure the player chooses, which stands out on each. A row opens on its averages beside those of all the roles, or maps, and leads to its matches, already filtered.
 - **Fewer than 10 matches** say little: unless the order is by matches, those roles and maps are listed apart, at the end.
 
+### Trends
+
+- **One large chart** of the figure the player chooses, by month or for the latest 50 matches one by one, with its values in a table below. The other figures are small charts: eight at first, those that matter most, and every one on request.
+- **The trend is the straight line closest to the values**, each weighing as much as the matches it covers: a month with five matches does not bend it like one with a hundred.
+- **A trend is told only when it is clear,** its slope more than twice its margin of error. Otherwise the chart says that the figure is steady, as most changes between months are chance.
+- **Months with fewer than 10 matches** are hollow points.
+- **Each role** has its latest 10 matches beside all those before: a single month often has one or two. Choosing a role turns the whole page into its charts.
+
 ### Rules of calculation
 
 The workbook does not always calculate the same figure in the same way. The app does:
@@ -232,6 +241,7 @@ The workbook does not always calculate the same figure in the same way. The app 
 - **The game's own K/D is only a check on what was read.** It adds the kills in vehicle to infantry kills that appear to include them already, so it is higher in armor roles. The app keeps it, but does not use it in the analyses.
 - **Efficiency** is the exception, as in the workbook: (infantry kills + vehicles destroyed) / shots fired.
 - **The ratios of a group of matches come from its totals:** its K/D is total kills / total deaths, not the average of each match's K/D. A match counts only if it has both values. Without deaths the K/D is the kills, and without shots there is no accuracy or efficiency.
+- **The share of the score from attack** is out of attack and defence alone, as in the workbook.
 - **The average life of a group** is the time played / the lives, so a match with many short lives weighs more than one with a single long life.
 - **Every figure says how many matches it covers**, as older ones lack many values.
 

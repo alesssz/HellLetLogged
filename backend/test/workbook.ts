@@ -4,7 +4,7 @@ import { FIELDS, type FieldDefinition } from '@hell-let-logged/shared'
 type Header = typeof FIELDS[number]['header']
 export type Row = Partial<Record<Header, ExcelJS.CellValue>> & { comment?: string }
 
-const lasting = (seconds: number) => new Date(Date.UTC(1899, 11, 30) + seconds * 1000)
+export const lasting = (seconds: number) => new Date(Date.UTC(1899, 11, 30) + seconds * 1000)
 
 const ROW: Row = {
   'Map': 'Kursk Day', 'Type': 'Warfare', 'Level': 90, 'Party': 'USA', 'Role': 'Medic', 'Result': '3-2',

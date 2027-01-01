@@ -158,8 +158,9 @@ The figures of each point are checked against the workbook's sheets: a differenc
 
 **5.4 Trends**
 - The workbook's charts, by month or match by match, with the same filters and a trend line.
+- The import leaves empty the lives the workbook has as zero.
 - The share of the score from attack and from defence, and the player's share of the squad's.
-- Each role's latest month against its past average.
+- Each role's latest matches beside those before.
 - *Check:* monthly totals equal those of `Game Trend`; a role's months are compared with `Skill trend`.
 
 **5.5 Records and kill distance**

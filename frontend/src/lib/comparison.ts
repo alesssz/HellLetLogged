@@ -18,7 +18,7 @@ const UNUSUAL = 0.85
 const LOWER_IS_BETTER: Comparable[] = ['deaths', 'artilleryDeaths', 'nemesisKills', 'teamKills', 'meleeDeaths', 'timesGivenUp']
 const NEITHER: Comparable[] = [
   'killsInVehicle', 'shotsFired', 'shotsHit', 'grenadesThrown', 'timesRevived', 'bandagesUsed', 'munitionsSpent', 'fuelSpent', 'manpowerSpent', 'abilitiesUsed',
-  'timesBandaged', 'deploysAtBase', 'deploysAtGarrison', 'deploysAtOutpost', 'deploysAtAirhead', 'deploysAtHalfTrack', 'squadScore',
+  'timesBandaged', 'deploysAtBase', 'deploysAtGarrison', 'deploysAtOutpost', 'deploysAtAirhead', 'deploysAtHalfTrack', 'squadScore', 'attackShare',
 ]
 
 /** What can stand out, the most important first. */
@@ -27,18 +27,20 @@ const IMPORTANT = [
   'sectorCaptures', 'revives', 'structuresDestroyed', 'outpostsDestroyed', 'garrisonsDestroyed', 'killScore', 'attackScore', 'defenceScore', 'supportScore', 'totalScore',
 ] as const satisfies Comparable[]
 
+type Side = 'higher' | 'lower'
+export type Tone = 'better' | 'worse'
+
 export interface Comparison {
   value: number
   usual: number
   /** The side of the usual value this one is on. */
-  side: 'higher' | 'lower'
+  side: Side
   /** How many of the others it is higher, or lower, than. */
   beyond: number
   /** How many others have the value. */
   matches: number
   unusual: boolean
-  /** Null for what is neither good nor bad. */
-  tone: 'better' | 'worse' | null
+  tone: Tone | null
 }
 
 export type Highlight = Comparison & { id: typeof IMPORTANT[number] }
@@ -63,6 +65,12 @@ export const fieldOf = (id: Comparable) => (id === 'killDeath' ? 'kdRatio' : id)
 
 export const figureNameOf = (id: Comparable) => id === 'killDeath' ? 'K/D' : screenNameOf(fieldOf(id))
 
+/** Null for what is neither good nor bad. */
+export function toneOf(id: Comparable, side: Side): Tone | null {
+  if (NEITHER.includes(id)) return null
+  return LOWER_IS_BETTER.includes(id) === (side === 'lower') ? 'better' : 'worse'
+}
+
 export function compare(match: Match, others: Match[], id: Comparable): Comparison | null {
   const { value } = usualOf([match], id)
   const { value: usual, matches } = usualOf(others, id)
@@ -75,15 +83,15 @@ export function compare(match: Match, others: Match[], id: Comparable): Comparis
   return {
     value, usual, side, beyond, matches,
     unusual: matches >= FEW && beyond / matches >= UNUSUAL,
-    tone: NEITHER.includes(id) ? null : LOWER_IS_BETTER.includes(id) === (side === 'lower') ? 'better' : 'worse',
+    tone: toneOf(id, side),
   }
 }
 
-export function highlights(match: Match, others: Match[]): Record<'better' | 'worse', Highlight[]> {
+export function highlights(match: Match, others: Match[]): Record<Tone, Highlight[]> {
   const found = IMPORTANT.flatMap((id) => {
     const comparison = compare(match, others, id)
     return comparison?.unusual ? [{ id, ...comparison }] : []
   }).toSorted((a, b) => b.beyond / b.matches - a.beyond / a.matches)
-  const toned = (tone: 'better' | 'worse') => found.filter(highlight => highlight.tone === tone).slice(0, 3)
+  const toned = (tone: Tone) => found.filter(highlight => highlight.tone === tone).slice(0, 3)
   return { better: toned('better'), worse: toned('worse') }
 }

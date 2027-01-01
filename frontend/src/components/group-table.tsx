@@ -7,6 +7,9 @@ import { CHIP } from './filters'
 import { Card } from './ui/card'
 import { WonBar } from './won-bar'
 
+/** From one side of a card to the other, with names on the left and figures on the right. */
+export const TABLE = 'w-full text-right whitespace-nowrap [&_td]:px-2 [&_td]:py-2.5 [&_th]:px-2 [&_th]:py-2.5 sm:[&_td]:px-3 sm:[&_th]:px-3 [&_tr>*:first-child]:pl-4 [&_tr>*:first-child]:text-left sm:[&_tr>*:first-child]:pl-8 [&_tr>*:last-child]:pr-4 sm:[&_tr>*:last-child]:pr-8'
+
 const COLUMNS = ['Won', 'K/D', 'Kills', 'Deaths', 'Accuracy', 'Score'] as const
 /** The last ones do not fit a phone. */
 const onPhone = (column: typeof COLUMNS[number]) => COLUMNS.indexOf(column) < 3 ? '' : 'max-sm:hidden'
@@ -40,7 +43,7 @@ export function GroupTable({ matches, chosen, period, onChoose }: {
           {(Object.keys(GROUPINGS) as Grouping[]).map(name => <button key={name} type="button" aria-pressed={name === by} className={CHIP} onClick={() => setBy(name)}>{name}</button>)}
         </div>
       </div>
-      <table className="w-full text-right whitespace-nowrap [&_td]:px-2 [&_td]:py-2.5 [&_th]:px-2 [&_th]:py-2.5 sm:[&_td]:px-3 sm:[&_th]:px-3 [&_tr>*:first-child]:pl-4 [&_tr>*:first-child]:text-left sm:[&_tr>*:first-child]:pl-8 [&_tr>*:last-child]:pr-4 sm:[&_tr>*:last-child]:pr-8">
+      <table className={TABLE}>
         <thead className="text-base text-muted-foreground *:*:font-medium">
           <tr>
             <th scope="col">{periods || !period ? <span className="sr-only">{by}</span> : <span className="text-primary">{formatPeriod(period)}</span>}</th>

@@ -10,8 +10,7 @@ import { formatCount } from '@/lib/format'
 import { filterMatches, type Filters } from '@/lib/matches'
 import { cn } from '@/lib/utils'
 import { changeView, PAGE, useView } from '@/lib/views'
-import { Analysis } from './analysis'
-import { CHIP } from './filters'
+import { Analysis, Controls, Either } from './analysis'
 import { useHistory } from './history'
 import { Landscape } from './landscape'
 import { ROW, Rows, RowText } from './rows'
@@ -47,23 +46,16 @@ function Groups({ of, matches, filters }: Pick<Ranked, 'of' | 'filters'> & { mat
 
   return (
     <>
-      <div className="-my-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-muted-foreground">
-        <p role="status">{formatCount(groups.length, of)}</p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {maps && (
-            <div className="flex gap-1.5 text-foreground">
-              {[false, true].map(apart => <button key={String(apart)} type="button" aria-pressed={apart === byTime} className={CHIP} onClick={() => change({ byTime: apart })}>{apart ? 'Each time of day' : 'Places'}</button>)}
-            </div>
-          )}
-          <div className="flex items-center">
-            <span aria-hidden>Order by</span>
-            <Select quiet id="figure" label="Order by" className="mr-0 text-foreground" options={FIGURE_NAMES} value={figure} onChoose={name => change({ figure: name as FigureName, lowestFirst: false })} />
-            <button type="button" aria-label={direction} title={direction} className="size-10 cursor-pointer rounded-[10px] text-xl/none text-foreground hover:bg-raised" onClick={() => change({ lowestFirst: !lowestFirst })}>
-              {lowestFirst ? '↑' : '↓'}
-            </button>
-          </div>
+      <Controls about={formatCount(groups.length, of)}>
+        {maps && <Either names={['Places', 'Each time of day']} second={byTime} onChoose={byTime => change({ byTime })} />}
+        <div className="flex items-center">
+          <span aria-hidden>Order by</span>
+          <Select quiet id="figure" label="Order by" className="mr-0 text-foreground" options={FIGURE_NAMES} value={figure} onChoose={name => change({ figure: name as FigureName, lowestFirst: false })} />
+          <button type="button" aria-label={direction} title={direction} className="size-10 cursor-pointer rounded-[10px] text-xl/none text-foreground hover:bg-raised" onClick={() => change({ lowestFirst: !lowestFirst })}>
+            {lowestFirst ? '↑' : '↓'}
+          </button>
         </div>
-      </div>
+      </Controls>
       <Accordion.Root type="single" collapsible className="flex flex-col gap-5.5">
         {rows(enough)}
         {few.length > 0 && (
