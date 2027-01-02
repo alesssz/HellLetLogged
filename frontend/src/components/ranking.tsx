@@ -3,20 +3,19 @@
 import { kindOf, placeOf, timeOf, type Match } from '@hell-let-logged/shared'
 import { Accordion } from 'radix-ui'
 import type { ReactNode } from 'react'
-import { FIGURES, formatFigure, formatUsual, groupsOf, ranked, type FigureName, type MatchGroup } from '@/lib/analysis'
+import { BREAKDOWNS, FIGURES, formatFigure, formatUsual, groupsOf, ranked, type Breakdown, type FigureName, type MatchGroup } from '@/lib/analysis'
 import { ENOUGH } from '@/lib/comparison'
 import { formatCount } from '@/lib/format'
 import { filterMatches, onMap, type Filters } from '@/lib/matches'
 import { cn } from '@/lib/utils'
 import { useView } from '@/lib/views'
-import { Analysis, Controls, Either } from './analysis'
+import { Analysis, Controls, Either, OrderBy } from './analysis'
 import { useHistory } from './history'
 import { Landscape } from './landscape'
 import { MatchesLink } from './matches-link'
 import { ROW, Rows, RowText } from './rows'
 import { LINE, Lines } from './sections'
 import { useSession } from './session'
-import { Select } from './ui/select'
 import { WonBar, wonOf } from './won-bar'
 
 const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[]
@@ -24,10 +23,10 @@ const FIGURE_NAMES = Object.keys(FIGURES) as FigureName[]
 const ON_EVERY_ROW: FigureName[] = ['Matches', 'Won', 'K/D']
 const DETAILS = FIGURE_NAMES.filter(name => name !== 'Matches' && name !== 'Won')
 
-/** The roles, or the maps, in order of any figure. Each opens on its details. */
-export function Ranking({ of }: { of: 'role' | 'map' }) {
+/** The roles, or whatever else the matches are broken down by, in order of any figure. Each opens on its details. */
+export function Ranking({ of }: { of: Breakdown }) {
   return (
-    <Analysis title={of === 'map' ? 'Maps' : 'Roles'}>
+    <Analysis title="Breakdown">
       {(matches, filters) => <Groups {...{ of, matches, filters }} />}
     </Analysis>
   )
@@ -37,24 +36,25 @@ function Groups({ of, matches, filters }: Pick<Ranked, 'of' | 'filters'> & { mat
   const history = useHistory()
   const [{ figure, lowestFirst, byTime }, change] = useView('analyses')
   const maps = of === 'map'
-  const groups = groupsOf(matches, maps ? ({ map }) => byTime ? map : placeOf(map) : ({ role }) => role)
+  const nameOf = (match: Match) => match[of] ?? ''
+  const named = matches.filter(nameOf)
+  const unnamed = matches.length - named.length
+  const groups = groupsOf(named, maps && !byTime ? ({ map }) => placeOf(map) : nameOf)
   const { enough, few } = ranked(groups, figure, lowestFirst)
   // Chosen on this page, they would leave nothing to compare with.
-  const all = filterMatches(history, filters, maps ? ['map', 'time'] : ['role'])
+  const all = filterMatches(history, filters, maps ? ['map', 'time'] : [of]).filter(nameOf)
   const rows = (found: MatchGroup[]) => found.length > 0 && <Rows>{found.map(group => <Row key={group[0]} {...{ group, of, figure, filters, all }} />)}</Rows>
   const direction = lowestFirst ? 'Lowest first' : 'Highest first'
 
   return (
     <>
-      <Controls about={formatCount(groups.length, of)}>
+      <Controls about={`${formatCount(groups.length, of, BREAKDOWNS[of])}${unnamed ? `, ${formatCount(unnamed, 'match', 'matches')} without one` : ''}`}>
         {maps && <Either names={['Places', 'Each time of day']} second={byTime} onChoose={byTime => change({ byTime })} />}
-        <div className="flex items-center">
-          <span aria-hidden>Order by</span>
-          <Select quiet id="figure" label="Order by" className="mr-0 text-foreground" options={FIGURE_NAMES} value={figure} onChoose={name => change({ figure: name as FigureName, lowestFirst: false })} />
+        <OrderBy id="figure" options={FIGURE_NAMES} value={figure} onChoose={name => change({ figure: name as FigureName, lowestFirst: false })}>
           <button type="button" aria-label={direction} title={direction} className="size-10 cursor-pointer rounded-[10px] text-xl/none text-foreground hover:bg-raised" onClick={() => change({ lowestFirst: !lowestFirst })}>
             {lowestFirst ? '↑' : '↓'}
           </button>
-        </div>
+        </OrderBy>
       </Controls>
       <Accordion.Root type="single" collapsible className="flex flex-col gap-5.5">
         {rows(enough)}
@@ -71,11 +71,11 @@ function Groups({ of, matches, filters }: Pick<Ranked, 'of' | 'filters'> & { mat
 
 interface Ranked {
   group: MatchGroup
-  of: 'role' | 'map'
+  of: Breakdown
   /** What the rows are in order of. */
   figure: FigureName
   filters: Filters
-  /** Of every role, or map. */
+  /** Those of every group. */
   all: Match[]
 }
 
@@ -84,6 +84,7 @@ function Row({ group: [name, matches], of, figure, filters, all }: Ranked) {
   const maps = of === 'map'
   const won = wonOf(matches)
   const share = `${formatUsual(matches, 'won')} won`
+  const every = `All ${BREAKDOWNS[of]}`
   const last = ON_EVERY_ROW.includes(figure) ? 'Kills' : figure
   return (
     <Accordion.Item value={name} asChild>
@@ -94,7 +95,7 @@ function Row({ group: [name, matches], of, figure, filters, all }: Ranked) {
             <RowText title={name}>
               {formatCount(matches.length, 'match', 'matches')}
               <span className={cn('sm:hidden', figure === 'Won' && 'text-primary')}>{`, ${share}`}</span>
-              {!maps && <span className="max-sm:hidden">{`, ${kindOf(lists.role, name)}`}</span>}
+              {of === 'role' && <span className="max-sm:hidden">{`, ${kindOf(lists.role, name)}`}</span>}
             </RowText>
             <span className="w-42 text-base max-sm:hidden">
               <span className="mb-1 flex justify-between">
@@ -121,13 +122,13 @@ function Row({ group: [name, matches], of, figure, filters, all }: Ranked) {
                     <Times matches={matches} />
                     <See name={name} matches={matches} filters={onMap(filters, name)} />
                   </div>
-                  <Details {...{ matches, all, figure }} every="All maps" />
+                  <Details {...{ matches, all, figure, every }} />
                 </div>
               )
             : (
                 <>
-                  <Details {...{ matches, all, figure }} every="All roles" />
-                  <See name={name} matches={matches} filters={{ ...filters, role: [name] }} />
+                  <Details {...{ matches, all, figure, every }} />
+                  <See name={name} matches={matches} filters={{ ...filters, [of]: [name] }} />
                 </>
               )}
         </Accordion.Content>

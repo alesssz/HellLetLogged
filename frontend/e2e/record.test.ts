@@ -4,7 +4,7 @@ import { connectTo } from '../../backend/src/repositories/session'
 import { config, emptyTester, signIn as tokenOf } from '../../backend/test/local'
 import { readWorkbook } from '../../backend/src/workbook/read'
 import { match } from '../../shared/test/match'
-import { choose, open, openAdd, pick, review, signIn } from './app'
+import { choose, openAdd, openStats, pick, review, signIn } from './app'
 import { dropScreenshots } from './screenshot'
 
 test.beforeAll(emptyTester)
@@ -296,7 +296,7 @@ test('the distances of the kills are spread, and the longest found by role, part
   ]
   for (const data of shots) expect((await page.request.post('/api/matches?confirmed=true', { headers, data: match(data) })).status()).toBe(201)
   await signIn(page, 'tester')
-  await open(page, 'Records')
+  await openStats(page, 'Records')
   await page.getByRole('button', { name: /^Kill distance/ }).click()
   await expect(page.getByRole('table', { name: 'Longest kill' }).getByRole('row', { name: /^2401–2500 m 1 / })).toBeVisible()
   await expect(page.getByRole('row', { name: /^Sniper \d 2,420 m 201 / })).toBeVisible()

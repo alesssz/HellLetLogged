@@ -4,7 +4,7 @@ import { ENOUGH } from '@/lib/comparison'
 import { formatCount, formatDate, formatNumber, formatPeriod } from '@/lib/format'
 import { comparableOfChart, figureOf, formatChart, linesOf, pathOf, toneOfTrend, trendOf, xOf, yOf, type ChartName, type Trend } from '@/lib/trends'
 import { cn } from '@/lib/utils'
-import { TABLE } from './group-table'
+import { TABLE } from './period-table'
 import { TONES } from './match-comparison'
 import { Card } from './ui/card'
 

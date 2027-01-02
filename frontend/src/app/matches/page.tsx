@@ -41,7 +41,7 @@ function Matches({ matches }: { matches: MatchSummary[] }) {
 
   return (
     <FilteredPage
-      title="Your matches"
+      title={<h1>Your matches</h1>}
       matches={matches}
       query={view}
       found={selected.length}

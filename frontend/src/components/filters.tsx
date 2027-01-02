@@ -21,7 +21,7 @@ const SECTIONS: { title: string, filters: Filter[] }[] = [
   { title: 'Server', filters: ['server'] },
 ]
 
-export const CHIP = 'cursor-pointer rounded-full border border-border bg-background px-3 py-1.5 text-base/tight hover:border-input disabled:cursor-default disabled:opacity-40 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground'
+export const CHIP = 'cursor-pointer rounded-full border border-border bg-background px-3 py-1.5 text-base/tight hover:border-input disabled:cursor-default disabled:opacity-40 chosen:border-primary chosen:bg-primary chosen:font-semibold chosen:text-primary-foreground'
 const LINK = 'cursor-pointer text-base text-muted-foreground underline decoration-input underline-offset-4 hover:text-foreground'
 
 /** One section open at a time, each closed one saying what is chosen in it. */

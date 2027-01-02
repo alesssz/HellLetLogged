@@ -14,7 +14,7 @@ import { openedFrom } from '@/lib/origins'
 import { PAGE, useView } from '@/lib/views'
 
 export default function PlayersPage() {
-  return <Analysis title="Players">{matches => <Players matches={matches} />}</Analysis>
+  return <Analysis title="Opponents">{matches => <Players matches={matches} />}</Analysis>
 }
 
 function Players({ matches }: { matches: Match[] }) {

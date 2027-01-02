@@ -1,21 +1,25 @@
 'use client'
 
 import type { Match } from '@hell-let-logged/shared'
+import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { Analysis } from '@/components/analysis'
 import { EveryFigure } from '@/components/every-figure'
 import { Figures } from '@/components/figures'
-import { GroupTable } from '@/components/group-table'
+import { PeriodTable } from '@/components/period-table'
+import { useCompared } from '@/components/history'
 import { MonthChart } from '@/components/month-chart'
+import { Card } from '@/components/ui/card'
 import { wonOf } from '@/components/won-bar'
 import { daysOf, formatUsual } from '@/lib/analysis'
 import { formatCount, formatDate, formatNumber, formatPeriod } from '@/lib/format'
+import type { Filters } from '@/lib/matches'
 
 export default function OverviewPage() {
-  return <Analysis title="Overview">{matches => <Overview matches={matches} />}</Analysis>
+  return <Analysis title="Overview">{(matches, filters) => <Overview {...{ matches, filters }} />}</Analysis>
 }
 
-function Overview({ matches }: { matches: Match[] }) {
+function Overview({ matches, filters }: { matches: Match[], filters: Filters }) {
   const top = useRef<HTMLDivElement>(null)
   const [chosen, setChosen] = useState('')
   const inPeriod = matches.filter(({ date }) => date.startsWith(chosen))
@@ -46,10 +50,22 @@ function Overview({ matches }: { matches: Match[] }) {
           {period && <button type="button" className="shrink-0 cursor-pointer text-primary underline" onClick={() => setChosen('')}>Back to all</button>}
         </Figures>
       </div>
+      {!period && <BelowUsual {...{ matches, filters }} />}
       <MonthChart matches={matches} period={period} onChoose={choose} />
-      <GroupTable matches={matches} chosen={shown} period={period} onChoose={choose} />
+      <PeriodTable matches={matches} period={period} onChoose={choose} />
       <EveryFigure matches={shown} />
     </>
+  )
+}
+
+/** Leads to the pairs to improve, if there are any. */
+function BelowUsual({ matches, filters }: { matches: Match[], filters: Filters }) {
+  const { length } = useCompared(matches, filters).filter(({ below }) => below)
+  return length > 0 && (
+    <Card className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-muted-foreground sm:px-8">
+      <p>{`${formatCount(length, 'pair')} of map and role ${length === 1 ? 'is' : 'are'} clearly below your usual K/D.`}</p>
+      <Link href="/breakdown/map-and-role" className="text-primary underline">See what to improve</Link>
+    </Card>
   )
 }
 

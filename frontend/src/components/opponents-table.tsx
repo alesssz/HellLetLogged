@@ -2,9 +2,8 @@ import type { ReactNode } from 'react'
 import { formatCount, formatNumber } from '@/lib/format'
 import { ORDER_NAMES, type Opponent, type Order } from '@/lib/opponents'
 import { cn } from '@/lib/utils'
-import { Controls } from './analysis'
-import { CHIP } from './filters'
-import { TABLE } from './group-table'
+import { Controls, OrderBy } from './analysis'
+import { TABLE } from './period-table'
 import { TONES } from './match-comparison'
 
 const ON_PC = 'max-sm:hidden'
@@ -13,9 +12,7 @@ const ON_PC = 'max-sm:hidden'
 export function OpponentControls({ about, order, onOrder }: { about: string, order: Order, onOrder: (order: Order) => void }) {
   return (
     <Controls about={about}>
-      <div role="group" aria-label="Order by" className="flex flex-wrap gap-1.5 text-foreground">
-        {ORDER_NAMES.map(name => <button key={name} type="button" aria-pressed={name === order} className={CHIP} onClick={() => onOrder(name)}>{name}</button>)}
-      </div>
+      <OrderBy id="order" options={ORDER_NAMES} value={order} onChoose={name => onOrder(name as Order)} />
     </Controls>
   )
 }

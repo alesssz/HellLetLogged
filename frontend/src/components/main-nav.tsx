@@ -2,70 +2,123 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { DropdownMenu } from 'radix-ui'
+import { CHIP } from './filters'
+import { POPUP } from './ui/select'
 
-interface Page { href: string, name: string }
-
-interface Entry {
+interface Page {
+  href: string
   name: string
-  /** Where there is little room. */
-  short?: string
-  /** The path of a drawing 24 by 24. */
-  icon: string
-  pages: [Page, ...Page[]]
+  /** Other ways to look at it, each with its address. The first is its own. */
+  views?: Page[]
 }
 
-const ENTRIES: Entry[] = [
-  { name: 'Matches', icon: 'M4 6h16M4 12h16M4 18h10', pages: [{ href: '/matches', name: 'Matches' }] },
-  { name: 'Stats', icon: 'M4 20v-9M10 20V4M16 20v-6M21 20H3', pages: [{ href: '/overview', name: 'Overview' }, { href: '/trends', name: 'Trends' }, { href: '/to-improve', name: 'To improve' }] },
-  { name: 'Roles and maps', short: 'Roles', icon: 'M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4ZM9 4v13M15 7v13', pages: [{ href: '/roles', name: 'Roles' }, { href: '/maps', name: 'Maps' }] },
-  { name: 'Records', icon: 'M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v5M8 20h8', pages: [{ href: '/records', name: 'Records' }] },
-  { name: 'Opponents', icon: 'M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 2v6M12 16v6M2 12h6M16 12h6', pages: [{ href: '/players', name: 'Players' }, { href: '/clans', name: 'Clans' }] },
-  { name: 'Lists', icon: 'm4 6 1.5 1.5L8 5M4 13l1.5 1.5L8 12M4 20l1.5 1.5L8 19M12 6h8M12 13h8M12 20h8', pages: [{ href: '/lists', name: 'Lists' }] },
+const STATS: Page[] = [
+  { href: '/overview', name: 'Overview' },
+  { href: '/trends', name: 'Trends' },
+  {
+    href: '/breakdown/role',
+    name: 'Breakdown',
+    views: [
+      { href: '/breakdown/role', name: 'Role' },
+      { href: '/breakdown/map', name: 'Map' },
+      { href: '/breakdown/map-and-role', name: 'Map and role' },
+      { href: '/breakdown/party', name: 'Party' },
+      { href: '/breakdown/type', name: 'Type' },
+      { href: '/breakdown/server', name: 'Server' },
+    ],
+  },
+  { href: '/records', name: 'Records' },
+  {
+    href: '/opponents/players',
+    name: 'Opponents',
+    views: [
+      { href: '/opponents/players', name: 'Players' },
+      { href: '/opponents/clans', name: 'Clans' },
+    ],
+  },
 ]
 
-/** In the header on a PC, at the bottom of a smaller screen with a drawing above each name. An entry opens the first of its pages. */
+/** Each with the path of a drawing 24 by 24. */
+const ENTRIES = [
+  { href: '/matches', name: 'Matches', icon: 'M4 6h16M4 12h16M4 18h10' },
+  { href: '/overview', name: 'Stats', icon: 'M4 20v-9M10 20V4M16 20v-6M21 20H3', views: STATS },
+  { href: '/lists', name: 'Lists', icon: 'm4 6 1.5 1.5L8 5M4 13l1.5 1.5L8 12M4 20l1.5 1.5L8 19M12 6h8M12 13h8M12 20h8' },
+]
+
+const isAt = (pathname: string | null, { href, views = [] }: Page): boolean => href === pathname || views.some(view => isAt(pathname, view))
+const current = (pathname: string | null, page: Page) => isAt(pathname, page) ? 'page' : undefined
+
+/** In the header on a PC, at the bottom of a smaller screen with a drawing above each name. */
 export function MainNav() {
   const pathname = usePathname()
   return (
-    <nav aria-label="Main" className="flex flex-1 gap-1 max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:justify-center max-xl:gap-0 max-xl:border-t max-xl:border-border max-xl:bg-background max-xl:px-1 max-xl:py-1.5">
-      {ENTRIES.map(({ name, short, icon, pages }) => (
+    <nav aria-label="Main" className="flex flex-1 gap-1 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:justify-center max-lg:gap-0 max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:px-1 max-lg:py-1.5">
+      {ENTRIES.map(({ icon, ...entry }) => (
         <Link
-          key={name}
-          href={pages[0].href}
-          aria-current={pages.some(({ href }) => href === pathname) ? 'page' : undefined}
-          className="rounded-[10px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:text-primary max-xl:max-w-30 max-xl:flex-auto max-xl:py-1.5 max-xl:text-center max-xl:text-[13.5px]/tight xl:px-4 xl:py-2.5 xl:aria-[current=page]:bg-card"
+          key={entry.name}
+          href={entry.href}
+          aria-current={current(pathname, entry)}
+          className="rounded-[10px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:text-primary max-lg:max-w-30 max-lg:flex-auto max-lg:py-1.5 max-lg:text-center max-lg:text-[13.5px]/tight lg:px-4 lg:py-2.5 lg:aria-[current=page]:bg-card"
         >
-          <svg viewBox="0 0 24 24" aria-hidden className="mx-auto mb-1 size-5.75 fill-none stroke-current stroke-2 xl:hidden" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
-          {short
-            ? (
-                <>
-                  <span className="xl:hidden">{short}</span>
-                  <span className="max-xl:hidden">{name}</span>
-                </>
-              )
-            : name}
+          <svg viewBox="0 0 24 24" aria-hidden className="mx-auto mb-1 size-5.75 fill-none stroke-current stroke-2 lg:hidden" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
+          {entry.name}
         </Link>
       ))}
     </nav>
   )
 }
 
-/** The pages of the same entry, beside the title. */
-export function PageTabs() {
+/** The name of a page of Stats, and the way to the others: tabs, or on a phone a menu under the name. */
+export function StatsTitle({ title }: { title: string }) {
   const pathname = usePathname()
-  const entry = ENTRIES.find(({ pages }) => pages.some(({ href }) => href === pathname))
-  return entry && entry.pages.length > 1 && (
-    <nav aria-label={entry.name} className="flex gap-1 rounded-xl bg-card p-1 max-sm:w-full">
-      {entry.pages.map(({ href, name }) => (
+  return (
+    <h1>
+      <span className="max-sm:hidden">{title}</span>
+      <DropdownMenu.Root modal={false}>
+        <DropdownMenu.Trigger className="group flex cursor-pointer items-center gap-2.5 sm:hidden">
+          {title}
+          <img src="/chevron.svg" alt="" className="size-5.5 group-data-[state=open]:rotate-180" />
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content align="start" sideOffset={8} className={`${POPUP} min-w-60 p-2 sm:hidden`}>
+            {STATS.map(page => (
+              <DropdownMenu.Item key={page.name} asChild>
+                <Link href={page.href} aria-current={current(pathname, page)} className="block rounded-lg px-3.5 py-2.5 outline-none data-highlighted:bg-border aria-[current=page]:text-primary">{page.name}</Link>
+              </DropdownMenu.Item>
+            ))}
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </h1>
+  )
+}
+
+export function StatsTabs() {
+  const pathname = usePathname()
+  return (
+    <nav aria-label="Stats" className="flex gap-1 rounded-xl bg-card p-1 max-sm:hidden">
+      {STATS.map(page => (
         <Link
-          key={href}
-          href={href}
-          aria-current={pathname === href ? 'page' : undefined}
-          className="rounded-lg px-4.5 py-1.5 whitespace-nowrap text-center font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-raised aria-[current=page]:text-primary max-sm:flex-auto max-sm:px-2"
+          key={page.name}
+          href={page.href}
+          aria-current={current(pathname, page)}
+          className="rounded-lg px-4 py-1.5 whitespace-nowrap font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-raised aria-[current=page]:text-primary"
         >
-          {name}
+          {page.name}
         </Link>
       ))}
+    </nav>
+  )
+}
+
+/** The ways to look at the page, if it has any. */
+export function PageViews() {
+  const pathname = usePathname()
+  const page = STATS.find(page => page.views && isAt(pathname, page))
+  return page && (
+    <nav aria-label={page.name} className="flex flex-wrap gap-1.5">
+      {page.views?.map(view => <Link key={view.name} href={view.href} aria-current={current(pathname, view)} className={CHIP}>{view.name}</Link>)}
     </nav>
   )
 }

@@ -28,6 +28,9 @@
   --page: 112rem;
 }
 
+/* One of several choices, be it a button or a link. */
+@custom-variant chosen (&:is([aria-pressed='true'], [aria-current='page']));
+
 @theme inline {
   --color-background: var(--background);
   --color-card: var(--card);

@@ -50,7 +50,7 @@ export function MatchReview({ values, warnings, unseen, saveLabel, onSave, onCor
         onChoose={onCorrect}
         onEnter={onEnter}
       />
-      <div className="sticky bottom-0 flex flex-col gap-3 bg-card py-3 max-xl:bottom-17">
+      <div className="sticky bottom-0 flex flex-col gap-3 bg-card py-3 max-lg:bottom-17">
         <Message error={failure} />
         <div className="flex flex-wrap gap-3">
           <Button autoFocus disabled={busy} className="flex-1" onClick={() => void save()}>{warnings.length ? 'Save anyway' : saveLabel}</Button>

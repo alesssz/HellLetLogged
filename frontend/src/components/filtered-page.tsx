@@ -8,8 +8,10 @@ import { SidePanel } from './side-panel'
 import { Button } from './ui/button'
 
 /** A page on the matches the player chooses: the filters are beside it on a PC, and open from the bottom on a phone. */
-export function FilteredPage({ title, matches, query, found, onChange, children }: {
-  title: string
+export function FilteredPage({ title, tabs, matches, query, found, onChange, children }: {
+  title: ReactNode
+  /** Beside the title. */
+  tabs?: ReactNode
   matches: MatchSummary[]
   query: Query
   /** How many matches are left. */
@@ -26,7 +28,7 @@ export function FilteredPage({ title, matches, query, found, onChange, children 
     <SidePanel
       title={(
         <>
-          <h1>{title}</h1>
+          {title}
           <Dialog.Root>
             <Dialog.Trigger asChild><Button variant="secondary" className="lg:hidden">{chosen.length ? `Filters (${chosen.length})` : 'Filters'}</Button></Dialog.Trigger>
             <Dialog.Portal>
@@ -41,6 +43,7 @@ export function FilteredPage({ title, matches, query, found, onChange, children 
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
+          {tabs}
         </>
       )}
       label="Filters"

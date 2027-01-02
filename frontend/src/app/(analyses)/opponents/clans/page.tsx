@@ -29,7 +29,7 @@ export default function ClansPage() {
 
   if (error) return <Message error={error} />
   if (!tags) return <Loading />
-  return <Analysis title="Clans">{matches => <Clans {...{ matches, tags }} onChange={async () => setTags(await listTags())} />}</Analysis>
+  return <Analysis title="Opponents">{matches => <Clans {...{ matches, tags }} onChange={async () => setTags(await listTags())} />}</Analysis>
 }
 
 function Clans({ matches, tags, onChange }: { matches: Match[], tags: string[], onChange: () => Promise<void> }) {
@@ -76,7 +76,7 @@ function Members({ players }: { players: Opponent[] }) {
     <ul className="gap-x-12 sm:columns-2">
       {players.map(({ name, nemesis, victim, killedYou, killed }) => (
         <li key={name} className="break-inside-avoid border-b border-border">
-          <Link href="/players" className="grid grid-cols-[1fr_1.5rem_1.5rem] gap-2 py-1.5 text-right hover:text-primary" onClick={() => changeView('opponents', { search: name, player: name, shown: PAGE })}>
+          <Link href="/opponents/players" className="grid grid-cols-[1fr_1.5rem_1.5rem] gap-2 py-1.5 text-right hover:text-primary" onClick={() => changeView('opponents', { search: name, player: name, shown: PAGE })}>
             <span className="text-left wrap-anywhere underline decoration-input underline-offset-4">{name}</span>
             {' '}
             <span className={TONES.worse}>{nemesis.length ? killedYou : '–'}</span>
