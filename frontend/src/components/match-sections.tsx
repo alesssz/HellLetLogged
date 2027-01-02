@@ -3,6 +3,7 @@ import { comparableOf, compare, FEW } from '@/lib/comparison'
 import type { Field, Values } from '@/lib/draft'
 import { formatAverage, formatInput, screenNameOf, typeOf } from '@/lib/format'
 import { EVERY_FIELD, type Group } from '@/lib/groups'
+import { usePlayer } from '@/lib/player'
 import { cn } from '@/lib/utils'
 import { Unusual } from './match-comparison'
 import { ValueLine } from './match-values'
@@ -14,11 +15,13 @@ export function MatchSections({ match, values, others, onChoose }: {
   values: Values
   /** Once loaded. */
   others?: Match[]
-  onChoose: (field: Field) => void
+  /** For the owner, who alone corrects the values and sees the note. */
+  onChoose?: (field: Field) => void
 }) {
+  const { worded } = usePlayer()
   return (
-    <Sections title="Every value" about="▲ ▼ far from your average. Click a value to correct it. A dash was not recorded.">
-      {EVERY_FIELD.map(group => <MatchSection key={group.title} {...{ group, match, values, others, onChoose }} />)}
+    <Sections title="Every value" about={`▲ ▼ far from ${worded('your')} average. ${onChoose ? 'Click a value to correct it. ' : ''}A dash was not recorded.`}>
+      {EVERY_FIELD.filter(({ title }) => onChoose || title !== 'Note').map(group => <MatchSection key={group.title} {...{ group, match, values, others, onChoose }} />)}
     </Sections>
   )
 }

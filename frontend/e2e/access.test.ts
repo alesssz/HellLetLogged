@@ -11,7 +11,7 @@ test('site and API answer on the same address', async ({ page, request }) => {
 })
 
 test('no page shows anything to who is signed out', async ({ page }) => {
-  for (const path of ['/', '/matches', '/matches/new', '/matches/1', '/export', '/profile', '/lists', '/allowlist']) {
+  for (const path of ['/', '/matches', '/matches/new', '/matches/1', '/players', '/players/x/matches', '/export', '/profile', '/lists', '/allowlist']) {
     await page.goto(path)
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
     await expect(menu(page)).toHaveCount(0)

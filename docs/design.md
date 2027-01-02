@@ -300,15 +300,17 @@ Dark, in the colours of the game. Landscapes drawn for the app stand for the map
 |---|---|
 | Matches | Matches, each opening its page |
 | Stats | Overview, Trends, Breakdown, Records, Opponents |
+| Players | The other members who share, each opening their Matches and Stats |
 | Lists | The names the app accepts, apart from the statistics on them |
-| Account, under the player's initial | Members, Export, Profile, Allowlist, Sign out |
+| Account, under the player's initial | Export, Profile, Allowlist, Sign out |
 
 - **On a PC** the entries are in a bar at the top, beside a button to add matches. A bar rather than a side menu: the entries are few, and tables need the width.
 - **On a phone, a tablet or a narrow window** the same entries are at the bottom of the screen, each a drawing above a short name.
 - **Stats opens its first section.** The others are tabs beside the title. On a phone they would not fit: the title itself opens a menu of them.
 - **A section is a question, not a sheet of the workbook.** Another way to split the same matches is one more choice in Breakdown, not one more page.
 - **The choices of Breakdown and Opponents** are below the title, each with its own address, so the browser's back button works between them.
-- **A section appears once it exists.** The menu never leads to an empty page.
+- **A section appears once it exists.** Until somebody shares, Players says how to.
+- **The pages of another player are the user's own ones,** without what changes them. Matches and Stats in the menu are always the user's own: those of the player are in the bar below it, beside their name. Search, filters and order are kept apart for each player.
 
 ### Colours
 
@@ -348,6 +350,8 @@ Won and lost are always written as well: colour alone never carries the meaning.
 - Only people whose email is on the allowlist can enter. The administrator manages it, as well as the lists. Removing an email takes effect at the next request, and keeps that person's matches.
 - The administrator is appointed in the database: the app cannot grant the role.
 - Matches are **private**. Each user can make theirs visible, read-only, to the other members. The same choice covers the data beside the matches.
+- **A note is never shared:** the database gives it to its owner alone, even when the rest of the match is visible.
+- **Turning sharing off** takes effect at the next request. The pages ask again each time one opens, so what was already loaded disappears too. Who does not share cannot be told from who does not exist.
 
 ## Architecture
 

@@ -15,6 +15,7 @@ import { wonOf } from '@/components/won-bar'
 import { daysOf, formatUsual } from '@/lib/analysis'
 import { formatCount, formatDate, formatNumber, formatPeriod } from '@/lib/format'
 import type { Filters } from '@/lib/matches'
+import { usePlayer } from '@/lib/player'
 
 export default function OverviewPage() {
   return <Analysis title="Overview">{(matches, filters) => <Overview {...{ matches, filters }} />}</Analysis>
@@ -63,11 +64,12 @@ function Overview({ matches, filters }: { matches: Match[], filters: Filters }) 
 
 /** Leads to the pairs to improve, if there are any. */
 function BelowUsual({ matches, filters }: { matches: Match[], filters: Filters }) {
+  const { at, worded } = usePlayer()
   const { length } = useCompared(matches, filters).filter(({ below }) => below)
   return length > 0 && (
     <Card className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-muted-foreground sm:px-8">
-      <p>{`${formatCount(length, 'pair')} of map and role ${length === 1 ? 'is' : 'are'} clearly below your usual K/D.`}</p>
-      <Link href="/breakdown/map-and-role" className="text-primary underline">See what to improve</Link>
+      <p>{`${formatCount(length, 'pair')} of map and role ${length === 1 ? 'is' : 'are'} clearly below ${worded('your')} usual K/D.`}</p>
+      <Link href={at('/breakdown/map-and-role')} className="text-primary underline">See what to improve</Link>
     </Card>
   )
 }

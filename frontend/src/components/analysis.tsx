@@ -28,7 +28,7 @@ export function Controls({ about, children }: { about: string, children?: ReactN
   return (
     <div className="-my-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-muted-foreground">
       <p role="status">{about}</p>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">{children}</div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">{children}</div>
     </div>
   )
 }
@@ -36,8 +36,8 @@ export function Controls({ about, children }: { about: string, children?: ReactN
 /** A menu that is part of the text around it. */
 export function OrderBy({ id, children, ...choice }: Pick<ComponentProps<typeof Select>, 'options' | 'value' | 'onChoose'> & { id: string, children?: ReactNode }) {
   return (
-    <div className="flex items-center">
-      <span aria-hidden>Order by</span>
+    <div className="flex min-w-0 items-center">
+      <span aria-hidden className="shrink-0">Order by</span>
       <Select quiet id={id} label="Order by" className="mr-0 text-foreground" {...choice} />
       {children}
     </div>

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { GROUPINGS, groupsOf } from '@/lib/analysis'
 import { formatCount, formatDate, formatNumber, formatValue } from '@/lib/format'
 import { openedFrom } from '@/lib/origins'
+import { usePlayer } from '@/lib/player'
 import { bandOf, DISTANCES_BY, recordsOf, spreadOf, type Best } from '@/lib/records'
 import { useView } from '@/lib/views'
 import { Either } from './analysis'
@@ -127,10 +128,11 @@ function Longest({ matches }: { matches: Match[] }) {
 }
 
 function Reached({ best }: { best?: Best | null }) {
+  const { at } = usePlayer()
   return (
     <>
       <td>{best ? formatValue('longestKill', best.value) : '–'}</td>
-      <td className="max-sm:hidden">{best && <Link href={openedFrom('records', best.match)} className="text-muted-foreground underline decoration-input underline-offset-4 hover:text-foreground">{best.match.match}</Link>}</td>
+      <td className="max-sm:hidden">{best && <Link href={at(openedFrom('records', best.match))} className="text-muted-foreground underline decoration-input underline-offset-4 hover:text-foreground">{best.match.match}</Link>}</td>
     </>
   )
 }

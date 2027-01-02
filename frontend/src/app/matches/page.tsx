@@ -14,16 +14,18 @@ import { Select } from '@/components/ui/select'
 import { api } from '@/lib/auth'
 import { formatCount, formatDate } from '@/lib/format'
 import { selectMatches, SORTS, type Sort } from '@/lib/matches'
+import { usePlayer } from '@/lib/player'
 import { messageOf } from '@/lib/utils'
 import { PAGE, useView } from '@/lib/views'
 
 export default function MatchesPage() {
+  const path = usePlayer().at('/matches')
   const [matches, setMatches] = useState<MatchSummary[]>()
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    api<MatchSummary[]>('GET', '/matches').then(setMatches, (error: unknown) => setError(messageOf(error)))
-  }, [])
+    api<MatchSummary[]>('GET', path).then(setMatches, (error: unknown) => setError(messageOf(error)))
+  }, [path])
 
   if (error) return <Message error={error} />
   if (!matches) return <Loading />
@@ -31,6 +33,7 @@ export default function MatchesPage() {
 }
 
 function Matches({ matches }: { matches: MatchSummary[] }) {
+  const { worded } = usePlayer()
   const [view, change] = useView('matches')
   const { search, sort, shown } = view
   const selected = selectMatches(matches, view, sort)
@@ -41,7 +44,7 @@ function Matches({ matches }: { matches: MatchSummary[] }) {
 
   return (
     <FilteredPage
-      title={<h1>Your matches</h1>}
+      title={<h1 className="min-w-0 wrap-anywhere">{worded('Your matches')}</h1>}
       matches={matches}
       query={view}
       found={selected.length}

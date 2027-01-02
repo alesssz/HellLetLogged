@@ -48,7 +48,7 @@ export default function ProfilePage() {
             <div>
               <Label htmlFor="sharing" className="text-lg/normal font-semibold text-foreground">Share my matches</Label>
               <p id="sharing-note" className="text-base text-muted-foreground">
-                The other members see your name, your matches and your progress. They cannot change anything.
+                The other members see your name, your matches with the names of your opponents, your statistics, your hours and levels. They cannot change anything, nor read your notes.
               </p>
             </div>
           </div>

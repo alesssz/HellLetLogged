@@ -7,9 +7,11 @@ import { importWorkbook, previewImport } from '../controllers/history'
 import { createEntry, deleteEntry, showLists, updateEntry } from '../controllers/lists'
 import { createMatch, exportMatches, listMatches, listWholeMatches, removeMatch, replaceMatch, showMatch } from '../controllers/matches'
 import { changeProfile, showProfile } from '../controllers/profile'
+import { listPlayers, showPlayer } from '../controllers/players'
 import { replaceProgress, showProgress } from '../controllers/progress'
 import { AppError } from '../errors'
-import { authenticate, requireAdmin } from '../middleware/authenticate'
+import { authenticate, requireAdmin, type Controller } from '../middleware/authenticate'
+import { readPlayer } from '../middleware/read-player'
 import type { Connect } from '../repositories/session'
 
 /** From one address. The browser tests, with four players at once, stay below it. */
@@ -32,17 +34,27 @@ export function routes(connect: Connect): Router {
   router.use(authenticate(connect), json())
   router.route('/me').get(showProfile).patch(changeProfile)
 
-  router.route('/matches').get(listMatches).post(createMatch)
-  router.get('/matches/all', listWholeMatches)
-  router.route('/matches/:match').get(showMatch).put(replaceMatch).delete(removeMatch)
+  /** The same for the user's own data and, under their address, for that of who shares. */
+  const read = (path: string, controller: Controller) => router.get([path, `/players/:player${path}`], controller)
+  router.get('/players', listPlayers)
+  router.get('/players/:player', showPlayer)
+  router.use('/players/:player', readPlayer)
+
+  read('/matches', listMatches)
+  read('/matches/all', listWholeMatches)
+  read('/matches/:match', showMatch)
+  router.post('/matches', createMatch)
+  router.route('/matches/:match').put(replaceMatch).delete(removeMatch)
   router.get('/export', exportMatches)
   router.use('/import', raw({ type: WORKBOOK_TYPE, limit: MAX_WORKBOOK_BYTES }))
   router.post('/import/preview', previewImport)
   router.post('/import', importWorkbook)
 
-  router.route('/progress').get(showProgress).put(replaceProgress)
+  read('/progress', showProgress)
+  router.put('/progress', replaceProgress)
 
-  router.route('/clans').get(listTags).post(addTag)
+  read('/clans', listTags)
+  router.post('/clans', addTag)
   router.delete('/clans/:tag', removeTag)
 
   router.get('/lists', showLists)

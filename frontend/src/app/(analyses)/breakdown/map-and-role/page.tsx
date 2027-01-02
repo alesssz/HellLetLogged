@@ -12,6 +12,7 @@ import { formatComparable } from '@/lib/analysis'
 import { ENOUGH } from '@/lib/comparison'
 import { formatCount, formatNumber } from '@/lib/format'
 import { onMap, type Filters } from '@/lib/matches'
+import { usePlayer } from '@/lib/player'
 import { lowPairs, type Compared, type LowPair } from '@/lib/to-improve'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +26,7 @@ export default function ToImprovePage() {
 }
 
 function ToImprove({ matches, filters }: { matches: Match[], filters: Filters }) {
+  const { worded } = usePlayer()
   const compared = useCompared(matches, filters)
   const below = compared.filter(({ below }) => below)
   const low = lowPairs(matches)
@@ -32,7 +34,7 @@ function ToImprove({ matches, filters }: { matches: Match[], filters: Filters })
     <>
       <Controls about={played(matches)} />
       <Card className="overflow-hidden px-0 pb-0 sm:px-0 sm:pt-8 sm:pb-0">
-        <Heading title="Below your usual K/D" about={aboutOf(compared, below)}>
+        <Heading title={worded('Below your usual K/D')} about={worded(aboutOf(compared, below))}>
           {below.length > 0 && (
             <p aria-hidden className="flex items-center max-sm:hidden gap-2 text-base text-muted-foreground">
               <span className="h-2.5 w-3.5 rounded-r bg-primary" />
@@ -57,7 +59,7 @@ function ToImprove({ matches, filters }: { matches: Match[], filters: Filters })
 function aboutOf(compared: Compared[], below: Compared[]): string {
   if (!compared.length) return `No role has at least ${ENOUGH} matches on a map, and as many on the others to compare them with.`
   if (!below.length) return `Nothing stands out: of ${formatCount(compared.length, 'pair')} of map and role with at least ${ENOUGH} matches, none has a K/D clearly below your usual one.`
-  return 'Where your K/D is clearly below the one you have in the same role on the other maps.'
+  return 'Where your K/D is clearly below the one of the same role on the other maps.'
 }
 
 function Heading({ title, about, children }: { title: string, about: string, children?: ReactNode }) {

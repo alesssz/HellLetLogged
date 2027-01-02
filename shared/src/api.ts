@@ -59,6 +59,20 @@ export interface OwnProfile extends Profile {
   email: string
 }
 
+/** A member who shares their matches, as the others see them. */
+export interface Player {
+  id: string
+  name: string
+}
+
+export interface PlayerSummary extends Player {
+  matches: number
+  won: number
+  kills: number
+  deaths: number
+  lastPlayed: string | null
+}
+
 export interface AllowlistEntry {
   email: string
   createdAt: string
@@ -66,7 +80,7 @@ export interface AllowlistEntry {
 
 export type ApiErrorCode =
   | 'signed_out' | 'not_a_member' | 'not_an_administrator'
-  | 'invalid' | 'not_found' | 'already_allowed' | 'own_email' | 'match_exists' | 'unconfirmed' | 'already_listed' | 'in_use' | 'too_many_requests' | 'unexpected'
+  | 'invalid' | 'not_found' | 'not_shared' | 'already_allowed' | 'own_email' | 'match_exists' | 'unconfirmed' | 'already_listed' | 'in_use' | 'too_many_requests' | 'unexpected'
 
 export interface ApiErrorBody {
   error: { code: ApiErrorCode, message: string }

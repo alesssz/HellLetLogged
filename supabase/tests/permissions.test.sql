@@ -74,8 +74,11 @@ select throws_ok($$ insert into public.profiles (id, name) values ('eeeeeeee-000
 
 -- Sharing ---------------------------------------------------------------------
 select results_eq('select name from public.profiles', array['Anna'], 'members who do not share stay hidden');
+select is_empty('select 1 from public.players()', 'nor are they among the players');
 select pg_temp.become('b');
 update public.profiles set shares_matches = true where id = auth.uid();
+update public.matches set note = 'of ben' where user_id = auth.uid();
+select is_empty('select 1 from public.players()', 'whoever shares is not among their own players');
 select pg_temp.become('a');
 select results_eq('select name from public.profiles order by name', array['Anna', 'Ben'], 'a member who shares appears to the others');
 select results_eq(format('select count(*)::int from public.%I', name), array[2], 'the others read the shared ' || name) from owned;
@@ -84,13 +87,25 @@ select is_empty(format('update public.%I set %s where user_id <> auth.uid() retu
 select is_empty(format('delete from public.%I where user_id <> auth.uid() returning 1', name),
   'shared ' || name || ' cannot be deleted') from owned;
 select is_empty($$ update public.profiles set name = 'x' where id <> auth.uid() returning 1 $$, 'nobody changes the profile of another');
+select results_eq('select name, matches::int, won::int, kills::int, deaths::int, last_played from public.players()',
+  $$ values ('Ben', 1, 1, 10, 5, '2026-01-01'::date) $$, 'the players are those who share, with their matches added up');
+
+-- Notes -----------------------------------------------------------------------
+select results_eq(
+  $$ select column_name::text collate "default" from information_schema.columns where table_schema = 'public' and table_name = 'matches'
+     and not has_column_privilege('public.matches', column_name, 'select') $$,
+  array['note'], 'of a match, the note alone is not read with the rest');
+select results_eq('select match, note from public.notes_of(auth.uid())', $$ values (1, 'x') $$, 'a member reads their own notes');
+select is_empty($$ select 1 from public.notes_of('bbbbbbbb-0000-4000-8000-000000000000') $$, 'and not those of who shares');
 
 reset role;
 delete from public.allowlist where email = 'ben@test.local';
 set local role authenticated;
 select results_eq('select count(*)::int from public.matches', array[1], 'whoever leaves the allowlist stops sharing');
+select is_empty('select 1 from public.players()', 'and is no longer among the players');
 select pg_temp.become('b');
 select is_empty(format('select 1 from public.%I', name), 'whoever leaves the allowlist no longer reads ' || name) from owned;
+select is_empty('select 1 from public.notes_of(auth.uid())', 'nor their own notes');
 
 -- Outside the allowlist -------------------------------------------------------
 select pg_temp.become('c');

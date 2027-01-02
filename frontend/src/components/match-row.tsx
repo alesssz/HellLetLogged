@@ -1,5 +1,6 @@
 import { isWon, killDeathRatio, type MatchSummary } from '@hell-let-logged/shared'
 import Link from 'next/link'
+import { usePlayer } from '@/lib/player'
 import { cn } from '@/lib/utils'
 import { Landscape } from './landscape'
 import { ROW, RowText } from './rows'
@@ -38,7 +39,7 @@ export function Outcome({ result, large }: { result: string, large?: boolean }) 
 export function MatchRow({ match: { match, map, role, type, result, infantryKills, deaths } }: { match: MatchSummary }) {
   return (
     <li>
-      <Link href={`/matches/${match}`} className={cn(ROW, '-outline-offset-2 hover:bg-raised')}>
+      <Link href={usePlayer().at(`/matches/${match}`)} className={cn(ROW, '-outline-offset-2 hover:bg-raised')}>
         <Landscape map={map} loading="lazy" className="size-14 rounded-[10px] sm:size-15" />
         <RowText title={map}>
           {role}

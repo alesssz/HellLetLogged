@@ -2,6 +2,7 @@ import type { Match } from '@hell-let-logged/shared'
 import { DropdownMenu } from 'radix-ui'
 import { CRITERIA, FEW, fieldOf, figureNameOf, highlights, similarTo, type Comparison, type Criterion, type Highlight } from '@/lib/comparison'
 import { formatAverage, formatCount, formatList, formatValue } from '@/lib/format'
+import { usePlayer } from '@/lib/player'
 import { cn } from '@/lib/utils'
 import { Card } from './ui/card'
 import { POPUP, QUIET, TRIGGER } from './ui/select'
@@ -32,12 +33,13 @@ export function ComparedWith({ match, matches, others, same, chosen, onChange }:
   chosen: boolean
   onChange: (same: Criterion[]) => void
 }) {
+  const { worded } = usePlayer()
   const leftOut = CRITERIA.filter(criterion => !same.includes(criterion))
   const alike = similarTo(match, matches, [...CRITERIA]).length
   return (
     <>
-      <p>
-        {`Averages of your ${formatCount(others.length, 'other match', 'other matches')}${same.length ? ` with the same ${formatList(same)}` : ''}.`}
+      <p className="min-w-0 wrap-anywhere">
+        {`Averages of ${worded('your')} ${formatCount(others.length, 'other match', 'other matches')}${same.length ? ` with the same ${formatList(same)}` : ''}.`}
         {others.length < FEW && ' Too few to tell what is unusual.'}
       </p>
       <DropdownMenu.Root>
@@ -86,6 +88,7 @@ export function StoodOut({ match, others }: { match: Match, others: Match[] }) {
 }
 
 function Side({ title, tone, found }: { title: string, tone: keyof typeof TONES, found: Highlight[] }) {
+  const { worded } = usePlayer()
   return (
     <section aria-label={title}>
       <h3 className={cn('mb-2.5 font-display text-[22px]/tight font-bold', TONES[tone])}>{title}</h3>
@@ -106,7 +109,7 @@ function Side({ title, tone, found }: { title: string, tone: keyof typeof TONES,
               })}
             </ul>
           )
-        : <p className="border-t border-border py-4 text-base text-muted-foreground">Nothing far from your average.</p>}
+        : <p className="border-t border-border py-4 text-base text-muted-foreground">{worded('Nothing far from your average.')}</p>}
     </section>
   )
 }
