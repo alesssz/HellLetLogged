@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { KINDS, type ListName } from './lists'
+import { KINDS, type ListName, type Lists } from './lists'
 
 /** What the API receives and returns: the same definitions check the forms and the requests. */
 
@@ -24,6 +24,27 @@ export const clanTagSchema = z.strictObject({
   tag: z.string().trim().max(30, 'Use at most 30 characters').regex(/[\p{L}\p{N}]/u, 'Use at least a letter or a number'),
 })
 
+const day = z.iso.date('Enter a date').nullable()
+
+/** What the player keeps by hand beside the matches. */
+export const progressSchema = (lists: Lists) => z.strictObject({
+  startedOn: day,
+  hoursPlayed: z.number('Enter the hours as a number, such as 1234.5').min(0, 'Enter zero hours or more').max(99_999, 'Enter fewer hours').nullable(),
+  /** The day the hours are of. */
+  hoursOn: day,
+  roleLevels: z.array(z.strictObject({
+    role: z.enum(lists.role.map(({ name }) => name), 'Choose the role from the list'),
+    level: z.int().min(1).max(10),
+    reachedOn: day,
+  })).refine(levels => new Set(levels.map(({ role }) => role)).size === levels.length, 'A role has one level'),
+}).refine(
+  ({ startedOn, hoursOn, roleLevels }) => [hoursOn, ...roleLevels.map(({ reachedOn }) => reachedOn)].every(date => !startedOn || !date || date >= startedOn),
+  'No date can come before the day you started playing',
+)
+
+export type Progress = z.infer<ReturnType<typeof progressSchema>>
+export type RoleLevel = Progress['roleLevels'][number]
+
 export type ProfileChanges = z.infer<typeof profileChangesSchema>
 
 export interface Profile {
@@ -45,7 +66,7 @@ export interface AllowlistEntry {
 
 export type ApiErrorCode =
   | 'signed_out' | 'not_a_member' | 'not_an_administrator'
-  | 'invalid' | 'not_found' | 'already_allowed' | 'own_email' | 'match_exists' | 'unconfirmed' | 'already_listed' | 'in_use' | 'unexpected'
+  | 'invalid' | 'not_found' | 'already_allowed' | 'own_email' | 'match_exists' | 'unconfirmed' | 'already_listed' | 'in_use' | 'too_many_requests' | 'unexpected'
 
 export interface ApiErrorBody {
   error: { code: ApiErrorCode, message: string }

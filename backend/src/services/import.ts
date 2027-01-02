@@ -1,5 +1,5 @@
-import { isLike, MATCH_FIELDS, type ImportReport, type Match, type MatchDifference, type PlayedMatch } from '@hell-let-logged/shared'
-import type { History, Move, RoleLevel } from '../history'
+import { isLike, MATCH_FIELDS, type ImportReport, type Match, type MatchDifference, type PlayedMatch, type RoleLevel } from '@hell-let-logged/shared'
+import type { History, Move } from '../history'
 import type { WorkbookContents } from '../workbook/read'
 import { suspiciousDates } from './dates'
 
@@ -42,7 +42,7 @@ function compareBeside(existing: History, file: History) {
   const differs = (name: string, here: string | number | null, there: string | number | null) =>
     here !== null && there !== null && here !== there ? [`${name}: ${here} here, ${there} in the file`] : []
   return {
-    toAdd: { roleLevels, clanTags, startedOn, hoursPlayed },
+    toAdd: { roleLevels, clanTags, startedOn, hoursPlayed, hoursOn: hoursPlayed === null ? null : file.hoursOn },
     beside: {
       added: [
         ...count(roleLevels, 'role level'), ...count(clanTags, 'clan tag'),

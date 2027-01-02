@@ -1,9 +1,10 @@
 import { afterAll, beforeEach, expect, test, vi } from 'vitest'
 import { createApp } from '../../src/app'
 import type { Session } from '../../src/repositories/session'
+import { REQUESTS_A_MINUTE } from '../../src/routes'
 import { start } from '../start'
 import { workbook } from '../workbook'
-import { fromTable, WORKBOOK_TYPE, type Lists, type Match, type MatchTable } from '@hell-let-logged/shared'
+import { fromTable, WORKBOOK_TYPE, type Lists, type Match, type MatchTable, type Progress } from '@hell-let-logged/shared'
 import type { History } from '../../src/history'
 import { LISTS } from '../../../shared/test/lists'
 import { match } from '../../../shared/test/match'
@@ -14,11 +15,14 @@ const users = {
   outsider: { id: 'o', email: 'outsider@example.test', isMember: false, isAdmin: false },
 }
 
+const NO_PROGRESS: Progress = { startedOn: null, hoursPlayed: null, hoursOn: null, roleLevels: [] }
+
 let emails: string[]
 let added: History[]
 let saved: Match[]
 let lists: Lists
 let tags: string[]
+let progress: Progress
 let broken = false
 
 function connect(token: string): Session {
@@ -89,8 +93,15 @@ function connect(token: string): Session {
         return Promise.resolve(tags.length < count)
       },
     },
+    progress: {
+      read: () => Promise.resolve(progress),
+      save: (changed) => {
+        progress = changed
+        return Promise.resolve()
+      },
+    },
     history: {
-      read: () => Promise.resolve({ matches: [], roleLevels: [], clanTags: [], startedOn: null, hoursPlayed: null }),
+      read: () => Promise.resolve({ ...NO_PROGRESS, matches: [], clanTags: [] }),
       add: (history) => {
         added.push(history)
         return Promise.resolve()
@@ -106,6 +117,7 @@ beforeEach(() => {
   added = []
   lists = LISTS
   tags = ['ABC']
+  progress = NO_PROGRESS
   saved = [match({ match: 1 }), match({ match: 2, infantryKills: 5 })]
   broken = false
 })
@@ -114,6 +126,7 @@ const PROTECTED = [
   ['GET', '/me'], ['PATCH', '/me'], ['GET', '/matches'], ['POST', '/matches'],
   ['GET', '/matches/all'], ['GET', '/matches/1'], ['PUT', '/matches/1'], ['DELETE', '/matches/1'],
   ['POST', '/import/preview'], ['POST', '/import'], ['GET', '/export'], ['GET', '/lists'],
+  ['GET', '/progress'], ['PUT', '/progress'],
   ['GET', '/clans'], ['POST', '/clans'], ['DELETE', '/clans/ABC'],
   ['POST', '/lists/map'], ['PATCH', '/lists/map/Foy%20Day'], ['DELETE', '/lists/map/Foy%20Day'],
   ['GET', '/allowlist'], ['POST', '/allowlist'], ['DELETE', '/allowlist/x@example.test'],
@@ -121,6 +134,15 @@ const PROTECTED = [
 
 test('health answers without signing in', async () => {
   expect(await api.call('GET', '/health')).toEqual({ status: 200, body: { status: 'ok' } })
+})
+
+test('too many requests from one address are refused, and those from another are not', async () => {
+  const limited = await start(createApp(connect))
+  const from = (address: string) => limited.call('GET', '/health', { headers: { 'x-forwarded-for': address } })
+  for (let sent = 0; sent < REQUESTS_A_MINUTE; sent += 100) await Promise.all(Array.from({ length: 100 }, () => from('203.0.113.1')))
+  expect(await from('203.0.113.1')).toMatchObject({ status: 429, body: { error: { code: 'too_many_requests' } } })
+  expect((await from('203.0.113.2')).status).toBe(200)
+  await limited.close()
 })
 
 test.each(PROTECTED)('%s %s refuses who is signed out', async (method, path) => {
@@ -226,6 +248,15 @@ test('a clan already followed is refused, however it is written, and so is a tag
   expect(await api.call('POST', '/clans', { token: 'member', body: { tag: 'abc' } })).toMatchObject({ status: 409, body: { error: { code: 'already_listed' } } })
   for (const tag of ['', '[]', 'x'.repeat(31), 7]) expect((await api.call('POST', '/clans', { token: 'member', body: { tag } })).status).toBe(400)
   expect(tags).toEqual(['ABC'])
+})
+
+test('a player keeps their hours and levels', async () => {
+  const token = 'member'
+  const body = { startedOn: '2020-04-19', hoursPlayed: 1180.5, hoursOn: '2026-10-06', roleLevels: [{ role: 'Medic', level: 6, reachedOn: null }] }
+  expect(await api.call('GET', '/progress', { token })).toEqual({ status: 200, body: NO_PROGRESS })
+  expect(await api.call('PUT', '/progress', { token, body })).toEqual({ status: 200, body })
+  expect(await api.call('PUT', '/progress', { token, body: { ...body, roleLevels: [{ role: 'Wizard', level: 6, reachedOn: null }] } })).toMatchObject({ status: 400, body: { error: { code: 'invalid' } } })
+  expect(await api.call('GET', '/progress', { token })).toEqual({ status: 200, body })
 })
 
 test('the administrator manages the allowlist', async () => {

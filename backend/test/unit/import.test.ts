@@ -7,7 +7,7 @@ import { day, lasting, workbook, type Row } from '../workbook'
 
 const read = (file: Buffer) => readWorkbook(file, LISTS)
 
-const NOTHING: History = { matches: [], roleLevels: [], clanTags: [], startedOn: null, hoursPlayed: null }
+const NOTHING: History = { matches: [], roleLevels: [], clanTags: [], startedOn: null, hoursPlayed: null, hoursOn: null }
 
 async function importing(rows: Row[], { existing = NOTHING, ...answers }: { existing?: History, keepDates?: Set<number>, moveClashes?: boolean } = {}) {
   return compare(existing, await read(await workbook(rows)), answers)
@@ -26,6 +26,12 @@ test('the data beside the matches is read', async () => {
     roleLevels: [{ role: 'Anti-Tank', level: 10, reachedOn: '2021-01-11' }, { role: 'Medic', level: 6, reachedOn: null }],
     clanTags: ['[OWL]', 'MOSS|'], startedOn: '2020-04-19', hoursPlayed: 1180.5,
   })
+})
+
+test('the hours played are those of the day of the last match', async () => {
+  const file = await read(await workbook([{ Date: day('2026-12-08') }, { Date: day('2026-12-07') }], { beside: true }))
+  expect(compare(NOTHING, file, {}).toAdd).toMatchObject({ hoursPlayed: 1180.5, hoursOn: '2026-12-07' })
+  expect(compare({ ...NOTHING, hoursPlayed: 1200, hoursOn: '2026-12-20' }, file, {}).toAdd).toMatchObject({ hoursPlayed: null, hoursOn: null })
 })
 
 test('a file that is not the workbook is refused with a reason', async () => {
@@ -187,7 +193,7 @@ test('a match that the file has under another number moves there, and is not add
 test('beside the matches, what is missing is added and what differs is reported', async () => {
   const file = await read(await workbook([], { beside: true }))
   const { toAdd, report } = compare({ ...NOTHING, roleLevels: [{ role: 'Medic', level: 7, reachedOn: null }], clanTags: ['[OWL]'], hoursPlayed: 1200 }, file, {})
-  expect(toAdd).toEqual({ matches: [], roleLevels: [{ role: 'Anti-Tank', level: 10, reachedOn: '2021-01-11' }], clanTags: ['MOSS|'], startedOn: '2020-04-19', hoursPlayed: null })
+  expect(toAdd).toEqual({ matches: [], roleLevels: [{ role: 'Anti-Tank', level: 10, reachedOn: '2021-01-11' }], clanTags: ['MOSS|'], startedOn: '2020-04-19', hoursPlayed: null, hoursOn: null })
   expect(report.beside).toEqual({
     added: ['1 role level', '1 clan tag', 'Starting date'],
     differences: ['Medic: level 7 here, level 6 in the file', 'Hours played: 1200 here, 1180.5 in the file'],

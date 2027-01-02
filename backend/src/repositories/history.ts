@@ -1,7 +1,7 @@
-import type { Database } from '../database.types'
 import type { History, Move } from '../history'
 import type { ClanRepository } from './clans'
 import { toRow, type MatchRepository } from './matches'
+import { progressArguments, type ProgressRepository } from './progress'
 import type { DatabaseClient } from './session'
 
 export interface HistoryRepository {
@@ -11,35 +11,21 @@ export interface HistoryRepository {
   add: (history: History, moves: Move[]) => Promise<void>
 }
 
-export function historyRepository(database: DatabaseClient, matches: MatchRepository, clans: ClanRepository): HistoryRepository {
+export function historyRepository(
+  database: DatabaseClient, matches: MatchRepository, clans: ClanRepository, progress: ProgressRepository,
+): HistoryRepository {
   return {
     read: async (userId) => {
-      const [allMatches, clanTags, levels, progress] = await Promise.all([
-        matches.full(userId),
-        clans.tags(userId),
-        database.from('role_levels').select('role, level, reached_on').eq('user_id', userId),
-        database.from('player_progress').select('started_on, hours_played').eq('user_id', userId).maybeSingle(),
-      ])
-      const error = levels.error ?? progress.error
-      if (error) throw error
-      return {
-        matches: allMatches,
-        roleLevels: (levels.data ?? []).map(row => ({ role: row.role, level: row.level, reachedOn: row.reached_on })),
-        clanTags,
-        startedOn: progress.data?.started_on ?? null,
-        hoursPlayed: progress.data?.hours_played ?? null,
-      }
+      const [allMatches, clanTags, kept] = await Promise.all([matches.full(userId), clans.tags(userId), progress.read(userId)])
+      return { ...kept, matches: allMatches, clanTags }
     },
-    add: async ({ matches, roleLevels, clanTags, startedOn, hoursPlayed }, moves) => {
+    add: async ({ matches, clanTags, ...progress }, moves) => {
       const { error } = await database.rpc('import_history', {
+        ...progressArguments(progress),
         moves,
         new_matches: matches.map(toRow),
-        new_role_levels: roleLevels.map(({ role, level, reachedOn }) => ({ role, level, reached_on: reachedOn })),
         new_clan_tags: clanTags,
-        new_started_on: startedOn,
-        new_hours_played: hoursPlayed,
-        // The generated types do not know that a function's arguments can be null.
-      } as Database['public']['Functions']['import_history']['Args'])
+      })
       if (error) throw error
     },
   }

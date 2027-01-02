@@ -63,7 +63,7 @@ The workbook also holds a few values typed by hand that no match contains. Each 
 | Data | Used by |
 |---|---|
 | Level of each role, from 1 to 10, and the date it was reached | Progress |
-| Date the player started the game, and hours played | Progress |
+| Date the player started the game, hours played, and the day they were counted | Progress |
 | Clan tags to follow | Opponents |
 
 ## Adding matches
@@ -220,13 +220,21 @@ Each choice shows how many matches it would leave, given the other filters. What
 - **It has** five large figures, the matches of each month as bars, won and lost, a table of the years or the months, then every total and average in the sections of the game's screen.
 - **When there are pairs of map and role to improve,** it says how many, and leads to them.
 - **Choosing a month or a year**, in the chart or in the table, turns the whole page into its figures, and the chart dims the others. On a phone the bars are thin, and the table is the easier way.
+- **Hours and levels** do not come from the matches, so they are shown only when those are all there, without filters or a month chosen.
+
+### Hours and levels
+
+- **The card has** the player's level, the hours played, in all and a day, and the day they started. The levels of the roles are closed below it, with the date of each and the days it took from the start.
+- **One form changes them all.** A new level takes the day it is chosen, which can be corrected. A role without one yet keeps its date empty, as the level can be an old one.
+- **The hours are of the day they were typed,** or of the last match of the workbook they came from, and so are the hours a day. Counted up to today, they would fall on their own.
+- **The workbook's share of all the levels** is left out: it adds up 17 roles, and divides by the levels of 14. The card says how many roles are at level 10.
 
 ### Breakdown
 
 - **The player chooses by what:** role, map, map and role, party, type or server.
-- **The roles, maps and the others** are rows, in order of the figure the player chooses, which stands out on each. A row opens on its averages beside those of all the roles, or maps, and leads to its matches, already filtered.
+- **The roles, maps and the others** are rows, each with its share of the matches, in order of the figure the player chooses, which stands out. A row opens on its averages beside those of all the roles, or maps, and leads to its matches, already filtered.
 - **Fewer than 10 matches** say little: unless the order is by matches, those rows are listed apart, at the end.
-- **Older matches have no server.** They are left out of that list, which says how many they are.
+- **Older matches have no server.** They are left out of that list and of its shares, and the page says how many they are.
 - **By map and role** the page shows only the pairs to improve, as they are too many to list.
 
 ### Trends
@@ -368,6 +376,7 @@ Everything is in TypeScript, in one pnpm workspace.
 - **Permissions are checked twice:** by the backend, and by the database's Row Level Security. The backend acts as the signed-in user and never uses the service key.
 - **Only a publishable Supabase key is accepted.** It is written into the pages, so with any other the build stops, and the API does not start.
 - **Session and allowlist are checked at every request**, by both. Only the health endpoint answers without them.
+- **Each address can send 600 requests a minute.** Beyond them the API refuses, until the minute is over. The count is in the memory of the server.
 
 ### One deployment
 

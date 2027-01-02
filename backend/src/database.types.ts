@@ -113,14 +113,14 @@ isOneToOne: false
                   ]
                 },"player_progress": {
                   Row: {
-                    "hours_played": number | null,"started_on": string | null,"user_id": string
+                    "hours_on": string | null,"hours_played": number | null,"started_on": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "hours_played"?: number | null,"started_on"?: string | null,"user_id"?: string
+                    "hours_on"?: string | null,"hours_played"?: number | null,"started_on"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "hours_played"?: number | null,"started_on"?: string | null,"user_id"?: string
+                    "hours_on"?: string | null,"hours_played"?: number | null,"started_on"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -206,12 +206,15 @@ isOneToOne: false
           }
           Functions: {
             "import_history":
-{ Args: { "moves": Json,"new_clan_tags": (string)[],"new_hours_played": number,"new_matches": Json,"new_role_levels": Json,"new_started_on": string }; Returns: undefined
+{ Args: { "moves": Json,"new_clan_tags": (string)[],"new_hours_on": string,"new_hours_played": number,"new_matches": Json,"new_role_levels": Json,"new_started_on": string }; Returns: undefined
                            },
 "my_access":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"is_admin": boolean,"is_member": boolean,"user_id": string
             }[]
+                           },
+"save_progress":
+{ Args: { "new_hours_on": string,"new_hours_played": number,"new_role_levels": Json,"new_started_on": string }; Returns: undefined
                            }
           }
           Enums: {

@@ -7,8 +7,9 @@ import { Analysis } from '@/components/analysis'
 import { EveryFigure } from '@/components/every-figure'
 import { Figures } from '@/components/figures'
 import { PeriodTable } from '@/components/period-table'
-import { useCompared } from '@/components/history'
+import { useCompared, useHistory } from '@/components/history'
 import { MonthChart } from '@/components/month-chart'
+import { ProgressCard } from '@/components/progress'
 import { Card } from '@/components/ui/card'
 import { wonOf } from '@/components/won-bar'
 import { daysOf, formatUsual } from '@/lib/analysis'
@@ -20,6 +21,7 @@ export default function OverviewPage() {
 }
 
 function Overview({ matches, filters }: { matches: Match[], filters: Filters }) {
+  const history = useHistory()
   const top = useRef<HTMLDivElement>(null)
   const [chosen, setChosen] = useState('')
   const inPeriod = matches.filter(({ date }) => date.startsWith(chosen))
@@ -53,6 +55,7 @@ function Overview({ matches, filters }: { matches: Match[], filters: Filters }) 
       {!period && <BelowUsual {...{ matches, filters }} />}
       <MonthChart matches={matches} period={period} onChoose={choose} />
       <PeriodTable matches={matches} period={period} onChoose={choose} />
+      <ProgressCard matches={history} hidden={shown.length < history.length} />
       <EveryFigure matches={shown} />
     </>
   )

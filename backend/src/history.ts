@@ -1,19 +1,10 @@
-import type { Match } from '@hell-let-logged/shared'
-
-export interface RoleLevel {
-  role: string
-  level: number
-  reachedOn: string | null
-}
+import type { Match, Progress } from '@hell-let-logged/shared'
 
 /** A match that changes its number. */
 export type Move = Record<'from' | 'to', number>
 
 /** Everything the workbook holds that is not calculated: the matches, and the data beside them. */
-export interface History {
+export interface History extends Progress {
   matches: Match[]
-  roleLevels: RoleLevel[]
   clanTags: string[]
-  startedOn: string | null
-  hoursPlayed: number | null
 }
