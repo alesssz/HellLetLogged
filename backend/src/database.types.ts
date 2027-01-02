@@ -213,6 +213,16 @@ isOneToOne: false
               "email": string,"is_admin": boolean,"is_member": boolean,"user_id": string
             }[]
                            },
+"notes_of":
+{ Args: { "owner": string }; Returns: {
+              "match": number,"note": string
+            }[]
+                           },
+"players":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "deaths": number,"id": string,"kills": number,"last_played": string,"matches": number,"name": string,"won": number
+            }[]
+                           },
 "save_progress":
 { Args: { "new_hours_on": string,"new_hours_played": number,"new_role_levels": Json,"new_started_on": string }; Returns: undefined
                            }

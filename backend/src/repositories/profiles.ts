@@ -1,9 +1,11 @@
-import type { Profile, ProfileChanges } from '@hell-let-logged/shared'
+import type { PlayerSummary, Profile, ProfileChanges } from '@hell-let-logged/shared'
 import { UNIQUE_VIOLATION } from './error-codes'
 import type { DatabaseClient } from './session'
 
 export interface ProfileRepository {
   find: (id: string) => Promise<Profile | null>
+  /** The other members who share, in alphabetical order. */
+  sharing: () => Promise<PlayerSummary[]>
   /** Does nothing when the profile is already there. */
   create: (id: string, name: string) => Promise<void>
   update: (id: string, changes: ProfileChanges) => Promise<Profile>
@@ -28,6 +30,11 @@ export function profileRepository(database: DatabaseClient): ProfileRepository {
       const { data, error } = await database.from('profiles').select(COLUMNS).eq('id', id).maybeSingle()
       if (error) throw error
       return data && toProfile(data)
+    },
+    sharing: async () => {
+      const { data, error } = await database.rpc('players').order('name').order('id')
+      if (error) throw error
+      return data.map(({ last_played, ...player }) => ({ ...player, lastPlayed: last_played }))
     },
     create: async (id, name) => {
       const { error } = await database.from('profiles').insert({ id, name })

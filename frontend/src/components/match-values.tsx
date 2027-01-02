@@ -42,16 +42,17 @@ export function ValueLine({ field, value, mark, className, children, onChoose, o
   mark?: ReactNode
   className: string
   children?: ReactNode
-  onChoose: (field: Field) => void
+  /** Without it the value can only be read. */
+  onChoose?: (field: Field) => void
   onEnter?: (field: Field) => void
 }) {
-  const calculated = isCalculated(field)
-  const Line = calculated ? 'div' : 'button'
+  const fixed = !onChoose || isCalculated(field)
+  const Line = fixed ? 'div' : 'button'
   return (
     <Line
-      type={calculated ? undefined : 'button'}
-      className={cn('flex w-full justify-between gap-3 px-2 text-left hover:bg-raised', !calculated && 'cursor-pointer', className)}
-      onClick={calculated ? undefined : () => onChoose(field)}
+      type={fixed ? undefined : 'button'}
+      className={cn('flex w-full justify-between gap-3 px-2 text-left hover:bg-raised', !fixed && 'cursor-pointer', className)}
+      onClick={fixed ? undefined : () => onChoose(field)}
       onFocus={() => onEnter?.(field)}
       onMouseEnter={() => onEnter?.(field)}
     >

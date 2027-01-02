@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { formatCount, formatNumber } from '@/lib/format'
 import { ORDER_NAMES, type Opponent, type Order } from '@/lib/opponents'
+import { usePlayer } from '@/lib/player'
 import { cn } from '@/lib/utils'
 import { Controls, OrderBy } from './analysis'
 import { TABLE } from './period-table'
@@ -10,9 +11,10 @@ const ON_PC = 'max-sm:hidden'
 
 /** How many there are, and the order that players and clans share. */
 export function OpponentControls({ about, order, onOrder }: { about: string, order: Order, onOrder: (order: Order) => void }) {
+  const { worded } = usePlayer()
   return (
     <Controls about={about}>
-      <OrderBy id="order" options={ORDER_NAMES} value={order} onChoose={name => onOrder(name as Order)} />
+      <OrderBy id="order" options={ORDER_NAMES.map(worded)} value={worded(order)} onChoose={name => onOrder(ORDER_NAMES.find(order => worded(order) === name) ?? order)} />
     </Controls>
   )
 }
@@ -29,15 +31,18 @@ export function OpponentsTable<Shown extends Opponent>({ of, opponents, about, l
   onOpen: (name: string) => void
   children: (opponent: Shown) => ReactNode
 }) {
+  const { name: player, worded } = usePlayer()
+  // Longer than "you": on a phone it would push the last columns out.
+  const side = cn(player && 'max-sm:min-w-16 max-sm:wrap-anywhere')
   const most = Math.max(1, ...opponents.flatMap(({ killedYou, killed }) => [killedYou, killed]))
   return (
     <table className={cn(TABLE, 'max-sm:whitespace-normal max-sm:[&_td]:px-1 max-sm:[&_th]:px-1')}>
       <thead className="text-base text-muted-foreground *:*:font-medium">
         <tr>
           <th scope="col">{of}</th>
-          <th scope="col">Killed you</th>
+          <th scope="col" className={side}>{worded('Killed you')}</th>
           <td className={cn(ON_PC, 'w-2/5')} />
-          <th scope="col">You killed</th>
+          <th scope="col" className={side}>{worded('You killed')}</th>
           <th scope="col" className={ON_PC}>{last[0]}</th>
           <td />
         </tr>

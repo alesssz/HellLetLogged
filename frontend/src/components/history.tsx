@@ -4,6 +4,7 @@ import { fromTable, type Match, type MatchTable } from '@hell-let-logged/shared'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api } from '@/lib/auth'
 import { filterMatches, type Filters } from '@/lib/matches'
+import { usePlayer } from '@/lib/player'
 import { compareWithUsual } from '@/lib/to-improve'
 import { messageOf } from '@/lib/utils'
 import { Loading } from './access-pages'
@@ -19,16 +20,17 @@ export const useHistory = () => useContext(Matches)
 export const useCompared = (matches: Match[], filters: Filters) => compareWithUsual(matches, filterMatches(useHistory(), filters, ['map']))
 
 /** Far larger than a single match, which never waits for it. */
-export const everyMatch = async () => fromTable(await api<MatchTable>('GET', '/matches/all'))
+export const everyMatch = async (path: string) => fromTable(await api<MatchTable>('GET', path))
 
 /** Loads the matches once for the pages it holds. */
 export function History({ children }: { children: ReactNode }) {
+  const path = usePlayer().at('/matches/all')
   const [matches, setMatches] = useState<Match[]>()
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    everyMatch().then(setMatches, (error: unknown) => setError(messageOf(error)))
-  }, [])
+    everyMatch(path).then(setMatches, (error: unknown) => setError(messageOf(error)))
+  }, [path])
 
   if (error) return <Message error={error} />
   if (!matches) return <Loading />

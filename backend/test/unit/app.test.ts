@@ -15,6 +15,11 @@ const users = {
   outsider: { id: 'o', email: 'outsider@example.test', isMember: false, isAdmin: false },
 }
 
+/** Another member, who shares one match. */
+const SHARING = { id: '20000000-0000-4000-8000-000000000000', name: 'Tomas' }
+const SHARED_MATCH = match({ match: 7 })
+const PRIVATE = '30000000-0000-4000-8000-000000000000'
+
 const NO_PROGRESS: Progress = { startedOn: null, hoursPlayed: null, hoursOn: null, roleLevels: [] }
 
 let emails: string[]
@@ -25,11 +30,14 @@ let tags: string[]
 let progress: Progress
 let broken = false
 
+const matchesOf = (owner: string) => owner === SHARING.id ? [SHARED_MATCH] : saved
+
 function connect(token: string): Session {
   return {
     access: () => broken ? Promise.reject(new Error('secret detail')) : Promise.resolve(users[token as keyof typeof users] ?? null),
     profiles: {
-      find: id => Promise.resolve({ id, name: 'Vera', isAdmin: false, sharesMatches: false }),
+      find: id => Promise.resolve(id === PRIVATE ? null : { id, name: id === SHARING.id ? SHARING.name : 'Vera', isAdmin: false, sharesMatches: false }),
+      sharing: () => Promise.resolve([{ ...SHARING, matches: 1, won: 1, kills: 60, deaths: 20, lastPlayed: '2026-10-01' }]),
       create: () => Promise.resolve(),
       update: (id, changes) => Promise.resolve({ id, name: 'Vera', isAdmin: false, sharesMatches: false, ...changes }),
     },
@@ -63,10 +71,10 @@ function connect(token: string): Session {
       },
     },
     matches: {
-      summaries: () => Promise.resolve(saved),
+      summaries: owner => Promise.resolve(matchesOf(owner)),
       onDay: (_user, date) => Promise.resolve(saved.filter(match => match.date === date)),
-      full: (_user, from = 0) => Promise.resolve(saved.filter(({ match }) => match >= from)),
-      find: (_user, number) => Promise.resolve(saved.find(({ match }) => match === number) ?? null),
+      full: (owner, from = 0) => Promise.resolve(matchesOf(owner).filter(({ match }) => match >= from)),
+      find: (owner, number) => Promise.resolve(matchesOf(owner).find(({ match }) => match === number) ?? null),
       add: (match) => {
         saved.push(match)
         return Promise.resolve(true)
@@ -82,7 +90,7 @@ function connect(token: string): Session {
       },
     },
     clans: {
-      tags: () => Promise.resolve(tags),
+      tags: owner => Promise.resolve(owner === SHARING.id ? ['XYZ'] : tags),
       add: (tag) => {
         tags = [...tags, tag]
         return Promise.resolve()
@@ -94,7 +102,7 @@ function connect(token: string): Session {
       },
     },
     progress: {
-      read: () => Promise.resolve(progress),
+      read: owner => Promise.resolve(owner === SHARING.id ? { ...NO_PROGRESS, hoursPlayed: 7 } : progress),
       save: (changed) => {
         progress = changed
         return Promise.resolve()
@@ -128,6 +136,8 @@ const PROTECTED = [
   ['POST', '/import/preview'], ['POST', '/import'], ['GET', '/export'], ['GET', '/lists'],
   ['GET', '/progress'], ['PUT', '/progress'],
   ['GET', '/clans'], ['POST', '/clans'], ['DELETE', '/clans/ABC'],
+  ['GET', '/players'],
+  ...['', '/matches', '/matches/all', '/matches/7', '/progress', '/clans'].map(path => ['GET', `/players/${SHARING.id}${path}`] as const),
   ['POST', '/lists/map'], ['PATCH', '/lists/map/Foy%20Day'], ['DELETE', '/lists/map/Foy%20Day'],
   ['GET', '/allowlist'], ['POST', '/allowlist'], ['DELETE', '/allowlist/x@example.test'],
 ] as const
@@ -257,6 +267,36 @@ test('a player keeps their hours and levels', async () => {
   expect(await api.call('PUT', '/progress', { token, body })).toEqual({ status: 200, body })
   expect(await api.call('PUT', '/progress', { token, body: { ...body, roleLevels: [{ role: 'Wizard', level: 6, reachedOn: null }] } })).toMatchObject({ status: 400, body: { error: { code: 'invalid' } } })
   expect(await api.call('GET', '/progress', { token })).toEqual({ status: 200, body })
+})
+
+test('the matches of who shares are read, and what is beside them', async () => {
+  const read = (path: string) => api.call('GET', `/players${path}`, { token: 'member' })
+  expect(await read('')).toEqual({ status: 200, body: [{ ...SHARING, matches: 1, won: 1, kills: 60, deaths: 20, lastPlayed: '2026-10-01' }] })
+  expect(await read(`/${SHARING.id}`)).toEqual({ status: 200, body: SHARING })
+  expect(await read(`/${SHARING.id}/matches`)).toEqual({ status: 200, body: [SHARED_MATCH] })
+  expect(fromTable((await read(`/${SHARING.id}/matches/all`)).body as MatchTable)).toEqual([SHARED_MATCH])
+  expect(await read(`/${SHARING.id}/matches/7`)).toEqual({ status: 200, body: SHARED_MATCH })
+  expect((await read(`/${SHARING.id}/matches/1`)).status).toBe(404)
+  expect(await read(`/${SHARING.id}/progress`)).toMatchObject({ status: 200, body: { hoursPlayed: 7 } })
+  expect(await read(`/${SHARING.id}/clans`)).toEqual({ status: 200, body: ['XYZ'] })
+})
+
+test('who does not share is not found, like who does not exist', async () => {
+  for (const id of [PRIVATE, 'x']) {
+    for (const path of ['', '/matches', '/matches/all', '/matches/7', '/progress', '/clans']) {
+      expect(await api.call('GET', `/players/${id}${path}`, { token: 'member' })).toMatchObject({ status: 404, body: { error: { code: 'not_shared' } } })
+    }
+  }
+})
+
+test('nothing of another player can be changed, and their matches are not exported', async () => {
+  const changes = [
+    ['POST', '/matches', match({ match: 8 })], ['PUT', '/matches/7', match({ match: 7 })], ['DELETE', '/matches/7'],
+    ['PUT', '/progress', NO_PROGRESS], ['POST', '/clans', { tag: 'NEW' }], ['DELETE', '/clans/XYZ'], ['GET', '/export'],
+  ] as const
+  for (const [method, path, body] of changes) expect((await api.call(method, `/players/${SHARING.id}${path}`, { token: 'member', body })).status).toBe(404)
+  expect(saved).toHaveLength(2)
+  expect(tags).toEqual(['ABC'])
 })
 
 test('the administrator manages the allowlist', async () => {

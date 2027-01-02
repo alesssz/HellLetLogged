@@ -23,27 +23,31 @@ import { compare, FEW, fieldOf, similarTo, usualCriteria, type Criterion } from 
 import { completed, valuesOf, type Field, type Values } from '@/lib/draft'
 import { formatAverage, formatDate, formatInput, formatValue } from '@/lib/format'
 import { ORIGINS } from '@/lib/origins'
+import { usePlayer } from '@/lib/player'
 import { messageOf } from '@/lib/utils'
 
 export default function MatchPage({ params, searchParams }: PageProps<'/matches/[match]'>) {
   const { match: number } = use(params)
   const { from } = use(searchParams)
-  const back = Object.entries(ORIGINS).find(([origin]) => origin === from)?.[1]
+  const { at } = usePlayer()
+  const [path, all] = [at('/matches'), at('/matches/all')]
+  const origin = Object.entries(ORIGINS).find(([origin]) => origin === from)?.[1]
+  const back = origin && { ...origin, href: at(origin.href) }
   const [match, setMatch] = useState<Match>()
   const [numbers, setNumbers] = useState<number[]>([])
   const [error, setError] = useState<string | null>(null)
   const [history, setHistory] = useState<History>({})
 
   useEffect(() => {
-    Promise.all([api<Match>('GET', `/matches/${number}`), api<MatchSummary[]>('GET', '/matches')]).then(([match, matches]) => {
+    Promise.all([api<Match>('GET', `${path}/${number}`), api<MatchSummary[]>('GET', path)]).then(([match, matches]) => {
       setMatch(match)
       setNumbers(matches.map(({ match }) => match))
     }, (error: unknown) => setError(messageOf(error)))
-  }, [number])
+  }, [path, number])
 
   useEffect(() => {
-    everyMatch().then(matches => setHistory({ matches }), (error: unknown) => setHistory({ error: messageOf(error) }))
-  }, [])
+    everyMatch(all).then(matches => setHistory({ matches }), (error: unknown) => setHistory({ error: messageOf(error) }))
+  }, [all])
 
   if (match && !error) return <MatchDetail key={match.match} {...{ match, numbers, history, back }} onChange={setMatch} />
   return (
@@ -69,6 +73,7 @@ function MatchDetail({ match, numbers, history, back, onChange }: {
   onChange: (match: Match) => void
 }) {
   const router = useRouter()
+  const { name, worded } = usePlayer()
   const [chosen, setChosen] = useState<Criterion[]>()
   const same = chosen ?? usualCriteria(match, history.matches ?? [])
   const others = history.matches && similarTo(match, history.matches, same)
@@ -101,7 +106,7 @@ function MatchDetail({ match, numbers, history, back, onChange }: {
           <>
             <Neighbour name="Match before" arrow="←" match={numbers[numbers.indexOf(match.match) + 1]} />
             <Neighbour name="Match after" arrow="→" match={numbers[numbers.indexOf(match.match) - 1]} />
-            <Button variant="secondary" onClick={() => edit('match')}>Edit</Button>
+            {!name && <Button variant="secondary" onClick={() => edit('match')}>Edit</Button>}
           </>
         )}
       </PageBar>
@@ -113,7 +118,7 @@ function MatchDetail({ match, numbers, history, back, onChange }: {
         <MatchFigures values={values} match={editing ? undefined : match} others={others}>
           {history.matches && others
             ? <ComparedWith {...{ match, others, same }} matches={history.matches} chosen={chosen !== undefined} onChange={setChosen} />
-            : <p>{history.error ? `No comparison with your other matches. ${history.error}` : 'Comparing with your other matches…'}</p>}
+            : <p>{history.error ? `${worded('No comparison with your other matches.')} ${history.error}` : worded('Comparing with your other matches…')}</p>}
         </MatchFigures>
         {editing
           ? (
@@ -130,7 +135,7 @@ function MatchDetail({ match, numbers, history, back, onChange }: {
           : (
               <>
                 {others && others.length >= FEW && <StoodOut match={match} others={others} />}
-                <MatchSections {...{ match, values, others }} onChoose={edit} />
+                <MatchSections {...{ match, values, others }} onChoose={name ? undefined : edit} />
               </>
             )}
       </div>
@@ -186,6 +191,7 @@ function MatchFigures({ values, match, others, children }: {
 }
 
 function Neighbour({ name, arrow, match }: { name: string, arrow: string, match?: number }) {
+  const { at } = usePlayer()
   if (match === undefined) return <Button variant="secondary" aria-label={name} disabled>{arrow}</Button>
-  return <Link href={`/matches/${match}`} aria-label={name} className={buttonVariants({ variant: 'secondary' })}>{arrow}</Link>
+  return <Link href={at(`/matches/${match}`)} aria-label={name} className={buttonVariants({ variant: 'secondary' })}>{arrow}</Link>
 }

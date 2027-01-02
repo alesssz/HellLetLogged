@@ -187,7 +187,7 @@ The figures of each point are checked against the workbook's sheets: a differenc
 - *Check:* against `Presence on Servers` and `Roles Ach`, whose `Total Achievement` divides the levels of 17 roles by those of 14.
 
 **5.9 Shared matches**
-- Users who share appear to the other members, who browse their list and analyses read-only.
+- Users who share appear to the other members, who browse their list and analyses read-only. The notes of the matches stay private.
 - *Check:* turning sharing off hides everything at once.
 
 **To move on:** every sheet of the workbook has its place in the app.

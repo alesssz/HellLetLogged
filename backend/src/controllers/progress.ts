@@ -2,8 +2,8 @@ import { progressSchema } from '@hell-let-logged/shared'
 import { authenticated, type Controller } from '../middleware/authenticate'
 
 export const showProgress: Controller = async (_request, response) => {
-  const { user, session } = authenticated(response)
-  response.json(await session.progress.read(user.id))
+  const { owner, session } = authenticated(response)
+  response.json(await session.progress.read(owner))
 }
 
 export const replaceProgress: Controller = async (request, response) => {

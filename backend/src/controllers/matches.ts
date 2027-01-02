@@ -14,18 +14,18 @@ const confirmedSchema = z.stringbool().default(false)
 const matchOf = async (request: Request, { lists }: Session) => matchSchema(await lists.read()).parse(request.body)
 
 export const listMatches: Controller = async (_request, response) => {
-  const { user, session } = authenticated(response)
-  response.json(await session.matches.summaries(user.id))
+  const { owner, session } = authenticated(response)
+  response.json(await session.matches.summaries(owner))
 }
 
 export const listWholeMatches: Controller = async (_request, response) => {
-  const { user, session } = authenticated(response)
-  response.json(toTable(await session.matches.full(user.id)))
+  const { owner, session } = authenticated(response)
+  response.json(toTable(await session.matches.full(owner)))
 }
 
 export const showMatch: Controller = async (request, response) => {
-  const { user, session } = authenticated(response)
-  response.json(await getMatch(session.matches, user, numberSchema.parse(request.params.match)))
+  const { owner, session } = authenticated(response)
+  response.json(await getMatch(session.matches, owner, numberSchema.parse(request.params.match)))
 }
 
 export const createMatch: Controller = async (request, response) => {

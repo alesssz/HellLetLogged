@@ -5,6 +5,8 @@ import type { Connect, Session, User } from '../repositories/session'
 interface Authenticated {
   user: User
   session: Session
+  /** Whose data is read: the user's own, unless the address is of another player. */
+  owner: string
 }
 
 /** Lets through only who is signed in and on the allowlist, checked anew on every request. */
@@ -15,7 +17,7 @@ export function authenticate(connect: Connect): RequestHandler {
     const user = await session?.access()
     if (!session || !user) throw new AppError(401, 'signed_out', 'Sign in to continue')
     if (!user.isMember) throw new AppError(403, 'not_a_member', 'Your email is not on the allowlist')
-    Object.assign(response.locals, { user, session } satisfies Authenticated)
+    Object.assign(response.locals, { user, session, owner: user.id } satisfies Authenticated)
     next()
   }
 }

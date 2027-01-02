@@ -3,6 +3,7 @@ import { Accordion } from 'radix-ui'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '@/lib/auth'
 import { formatDate, formatNumber } from '@/lib/format'
+import { usePlayer } from '@/lib/player'
 import { daysTo, hoursADay, latestStep, parseHours, roleRows, type RoleRow } from '@/lib/progress'
 import { cn, messageOf } from '@/lib/utils'
 import { Message } from './message'
@@ -33,23 +34,26 @@ export function ProgressCard({ matches, hidden }: {
   /** Out of sight, but with what is being typed. */
   hidden: boolean
 }) {
+  const { name, at } = usePlayer()
+  const path = at('/progress')
   const [progress, setProgress] = useState<Progress>()
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
 
   useEffect(() => {
-    api<Progress>('GET', '/progress').then(setProgress, (error: unknown) => setError(messageOf(error)))
-  }, [])
+    api<Progress>('GET', path).then(setProgress, (error: unknown) => setError(messageOf(error)))
+  }, [path])
 
   if (!progress) return error && <Message error={error} />
 
   const empty = progress.startedOn === null && progress.hoursPlayed === null && !progress.roleLevels.length
+  if (empty && name) return null
   return (
     <section aria-labelledby="progress" hidden={hidden}>
       <Card className="@container sm:p-8">
         <div className="mb-5 flex items-baseline justify-between gap-6">
           <h2 id="progress" className="font-display text-[26px]/[1.1] font-bold">Hours and levels</h2>
-          {!editing && !empty && <button type="button" className="cursor-pointer text-primary underline" onClick={() => setEditing(true)}>Edit</button>}
+          {!editing && !empty && !name && <button type="button" className="cursor-pointer text-primary underline" onClick={() => setEditing(true)}>Edit</button>}
         </div>
         {editing
           ? (

@@ -4,8 +4,8 @@ import { authenticated, type Controller } from '../middleware/authenticate'
 import { followClan, getTags, unfollowClan } from '../services/clans'
 
 export const listTags: Controller = async (_request, response) => {
-  const { user, session } = authenticated(response)
-  response.json(await getTags(session.clans, user))
+  const { owner, session } = authenticated(response)
+  response.json(await getTags(session.clans, owner))
 }
 
 export const addTag: Controller = async (request, response) => {

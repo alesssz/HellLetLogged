@@ -78,7 +78,7 @@ export default function NewMatchesPage() {
   const started = recorded.length > 0
   useEffect(() => {
     // Without it only the notice of the records is missing: the matches are saved.
-    if (started) everyMatch().then(setHistory, () => undefined)
+    if (started) everyMatch('/matches/all').then(setHistory, () => undefined)
   }, [started])
 
   const change = (id: string, changes: (draft: Draft) => Partial<Draft>) =>

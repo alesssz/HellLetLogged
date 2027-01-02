@@ -4,7 +4,7 @@ import { connectTo } from '../../backend/src/repositories/session'
 import { config, emptyTester, signIn as tokenOf } from '../../backend/test/local'
 import { readWorkbook } from '../../backend/src/workbook/read'
 import { match } from '../../shared/test/match'
-import { choose, openAdd, openStats, pick, review, signIn } from './app'
+import { choose, open, openAdd, openStats, pick, review, signIn } from './app'
 import { dropScreenshots } from './screenshot'
 
 test.beforeAll(emptyTester)
@@ -169,7 +169,7 @@ test('a match is corrected, and deleted only after asking', async ({ page }) => 
   await expect(page.getByRole('listitem').first()).toBeVisible()
   await expect(corrected).toHaveCount(0)
   await page.goto('/matches/4')
-  await expect(page.getByText('You have no match 4')).toBeVisible()
+  await expect(page.getByText('There is no match 4')).toBeVisible()
 })
 
 test('matches are exported, then only the new ones', async ({ page }) => {
@@ -319,4 +319,77 @@ test('a match can be read even when the others cannot', async ({ page }) => {
   await expect(page.getByText('No comparison with your other matches.')).toBeVisible()
   await section(page, 'Combat').click()
   await expect(page.getByRole('button', { name: /^Infantry kills 60/ })).toBeVisible()
+})
+
+test('another member browses the shared matches without changing them, until they are shared no more', async ({ page }) => {
+  const headers = { Authorization: `Bearer ${await tokenOf('tester')}` }
+  const change = async (data: object) => expect((await page.request.patch('/api/me', { headers, data })).status()).toBe(200)
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  const edit = page.getByRole('button', { name: /^Edit|^Add/ })
+  for (const [method, path, data] of [
+    ['put', 'progress', { startedOn: '2020-04-19', hoursPlayed: 1180.5, hoursOn: '2026-10-06', roleLevels: [] }],
+    ['put', 'matches/111?confirmed=true', match({ match: 111, map: 'Stalingrad Day', infantryKills: 60, note: 'for my eyes only', nemesis: '[ABC] Otter', nemesisKills: 3 })],
+    ['post', 'clans', { tag: 'ABC' }],
+  ] as const) expect((await page.request[method](`/api/${path}`, { headers, data })).ok()).toBe(true)
+  await change({ name: 'Ines', sharesMatches: true })
+  try {
+    await signIn(page, 'player')
+    await open(page, 'Players')
+    await page.getByRole('link', { name: /^Ines Last match on / }).click()
+    await expect(page.getByRole('heading', { name: 'Ines\'s matches' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Players' })).toHaveAttribute('aria-current', 'page')
+    await page.getByRole('searchbox', { name: 'Search' }).fill('stalingrad')
+    await page.getByRole('link', { name: /^Stalingrad Day/ }).first().click()
+    await expect(page.getByText('Match 111,')).toBeVisible()
+    await expect(page.getByText(/^Averages of Ines's \d+ other matches/)).toBeVisible()
+    await section(page, 'Combat').click()
+    await expect(page.getByText('Infantry kills', { exact: true }).last()).toBeVisible()
+    await expect(edit).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Infantry kills|^Note/ })).toHaveCount(0)
+    await expect(page.getByText('for my eyes only')).toHaveCount(0)
+    await page.getByRole('link', { name: '← Ines\'s matches' }).click()
+    await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('stalingrad')
+
+    await page.getByRole('navigation', { name: 'Ines' }).getByRole('link', { name: 'Stats' }).click()
+    await expect(page.getByRole('region', { name: 'Hours and levels' })).toContainText('1,180.5')
+    const stats = page.getByRole('navigation', { name: 'Stats' })
+    for (const name of ['Trends', 'Breakdown', 'Records', 'Opponents']) {
+      await stats.getByRole('link', { name }).click()
+      await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+      await expect(edit).toHaveCount(0)
+    }
+    await expect(page.getByRole('columnheader', { name: 'Killed Ines' })).toBeVisible()
+    await page.getByRole('link', { name: 'Clans' }).click()
+    await expect(page.getByText('1 met of the 1 clan Ines follows')).toBeVisible()
+    await expect(edit).toHaveCount(0)
+    await stats.getByRole('link', { name: 'Records' }).click()
+    await page.getByRole('link', { name: /Match 111/ }).first().click()
+    await page.getByRole('link', { name: '← Records' }).click()
+    await expect(page.getByRole('navigation', { name: 'Ines' })).toBeVisible()
+
+    await change({ sharesMatches: false })
+    await stats.getByRole('link', { name: 'Overview' }).click()
+    await expect(page.getByRole('heading', { name: 'Not shared' })).toBeVisible()
+    await expect(page.getByText('Ines')).toHaveCount(0)
+    await page.getByRole('link', { name: 'See the players' }).click()
+    await expect(page.getByRole('heading', { name: 'Players' })).toBeVisible()
+    await expect(page.getByText('Ines')).toHaveCount(0)
+
+    await change({ name: 'A'.repeat(60), sharesMatches: true })
+    await page.reload()
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.getByRole('link', { name: /^A{60}/ }).click()
+    await expect(page.getByRole('heading', { name: /^A{19}…'s matches/ })).toBeVisible()
+    expect(await overflow()).toBe(0)
+    for (const path of ['/overview', '/breakdown/map-and-role', '/opponents/players', '/opponents/clans', '/matches/111']) {
+      await page.goto(page.url().replace(/(players\/[^/]+)\/.*/, `$1${path}`))
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      if (path.startsWith('/opponents')) await expect(page.getByRole('table')).toBeVisible()
+      expect(await overflow(), path).toBe(0)
+      // A card hides what does not fit in it.
+      for (const table of await page.getByRole('table').all()) expect(await table.evaluate(({ scrollWidth, parentElement }) => scrollWidth - (parentElement?.clientWidth ?? 0)), path).toBeLessThanOrEqual(0)
+    }
+  } finally {
+    await change({ name: 'New player', sharesMatches: false })
+  }
 })

@@ -11,10 +11,10 @@ async function askToConfirm(matches: MatchRepository, user: User, match: Match, 
 }
 
 const taken = ({ match }: Match) => new AppError(409, 'match_exists', `You already have a match ${match}`)
-const notFound = (number: number) => new AppError(404, 'not_found', `You have no match ${number}`)
+const notFound = (number: number) => new AppError(404, 'not_found', `There is no match ${number}`)
 
-export async function getMatch(matches: MatchRepository, user: User, number: number): Promise<Match> {
-  const match = await matches.find(user.id, number)
+export async function getMatch(matches: MatchRepository, owner: string, number: number): Promise<Match> {
+  const match = await matches.find(owner, number)
   if (!match) throw notFound(number)
   return match
 }
@@ -25,7 +25,7 @@ export async function addMatch(matches: MatchRepository, user: User, match: Matc
 }
 
 export async function changeMatch(matches: MatchRepository, user: User, number: number, match: Match, confirmed: boolean): Promise<void> {
-  await getMatch(matches, user, number)
+  await getMatch(matches, user.id, number)
   if (!confirmed) await askToConfirm(matches, user, match, number)
   if (!await matches.replace(user.id, number, match)) throw taken(match)
 }
