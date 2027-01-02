@@ -6,6 +6,7 @@ import { importWorkbook, previewImport } from '../controllers/history'
 import { createEntry, deleteEntry, showLists, updateEntry } from '../controllers/lists'
 import { createMatch, exportMatches, listMatches, listWholeMatches, removeMatch, replaceMatch, showMatch } from '../controllers/matches'
 import { changeProfile, showProfile } from '../controllers/profile'
+import { replaceProgress, showProgress } from '../controllers/progress'
 import { authenticate, requireAdmin } from '../middleware/authenticate'
 import type { Connect } from '../repositories/session'
 
@@ -26,6 +27,8 @@ export function routes(connect: Connect): Router {
   router.use('/import', raw({ type: WORKBOOK_TYPE, limit: MAX_WORKBOOK_BYTES }))
   router.post('/import/preview', previewImport)
   router.post('/import', importWorkbook)
+
+  router.route('/progress').get(showProgress).put(replaceProgress)
 
   router.route('/clans').get(listTags).post(addTag)
   router.delete('/clans/:tag', removeTag)

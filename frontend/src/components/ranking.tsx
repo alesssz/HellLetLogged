@@ -93,7 +93,7 @@ function Row({ group: [name, matches], of, figure, filters, all }: Ranked) {
           <Accordion.Trigger className={cn(ROW, 'group w-full cursor-pointer text-left -outline-offset-2 hover:bg-raised', !maps && 'pl-5')}>
             {maps && <Landscape map={name} loading="lazy" className="size-14 rounded-[10px] sm:size-15" />}
             <RowText title={name}>
-              {formatCount(matches.length, 'match', 'matches')}
+              {`${formatCount(matches.length, 'match', 'matches')} (${(100 * matches.length / all.length).toFixed(1)}%)`}
               <span className={cn('sm:hidden', figure === 'Won' && 'text-primary')}>{`, ${share}`}</span>
               {of === 'role' && <span className="max-sm:hidden">{`, ${kindOf(lists.role, name)}`}</span>}
             </RowText>

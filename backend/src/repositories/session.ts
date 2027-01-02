@@ -6,6 +6,7 @@ import { historyRepository, type HistoryRepository } from './history'
 import { listRepository, type ListRepository } from './lists'
 import { matchRepository, type MatchRepository } from './matches'
 import { profileRepository, type ProfileRepository } from './profiles'
+import { progressRepository, type ProgressRepository } from './progress'
 
 export interface User {
   id: string
@@ -23,6 +24,7 @@ export interface Session {
   lists: ListRepository
   matches: MatchRepository
   clans: ClanRepository
+  progress: ProgressRepository
   history: HistoryRepository
 }
 
@@ -42,6 +44,7 @@ export function connectTo({ url, key }: SupabaseConfig): Connect {
     })
     const matches = matchRepository(database)
     const clans = clanRepository(database)
+    const progress = progressRepository(database)
     return {
       // Supabase checks signature and expiry of the token before running this,
       // so one call answers both who the user is and whether they can enter.
@@ -57,7 +60,8 @@ export function connectTo({ url, key }: SupabaseConfig): Connect {
       lists: listRepository(database),
       matches,
       clans,
-      history: historyRepository(database, matches, clans),
+      progress,
+      history: historyRepository(database, matches, clans, progress),
     }
   }
 }

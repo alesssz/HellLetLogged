@@ -21,7 +21,7 @@ const STEPS: Partial<Record<string, (date: string) => string>> = {
 const MOVE = 'grid size-9 cursor-pointer place-items-center rounded-lg pb-1 text-2xl/none text-muted-foreground hover:bg-border hover:text-foreground'
 
 /** A date, chosen from a calendar. */
-export function DateField({ id, label, row, value, className, onChoose, ...props }: Omit<ComponentProps<'button'>, 'value'> & Labelling & {
+export function DateField({ id, label, row, hidden, value, className, onChoose, ...props }: Omit<ComponentProps<'button'>, 'value'> & Labelling & {
   value: string
   onChoose: (date: string) => void
 }) {
@@ -44,7 +44,7 @@ export function DateField({ id, label, row, value, className, onChoose, ...props
     <button type="button" aria-label={name} className={MOVE} onClick={() => setDay(addMonths(day, months))}>{sign}</button>
 
   return (
-    <Labelled id={id} label={label} row={row}>
+    <Labelled id={id} label={label} row={row} hidden={hidden}>
       <Popover.Root
         open={open}
         onOpenChange={(open) => {

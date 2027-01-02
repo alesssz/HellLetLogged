@@ -1,7 +1,7 @@
-import { entryOf, STORED_FIELDS, type ImportNote, type ImportReport, type Lists, type Match } from '@hell-let-logged/shared'
+import { entryOf, STORED_FIELDS, type ImportNote, type ImportReport, type Lists, type Match, type RoleLevel } from '@hell-let-logged/shared'
 import ExcelJS, { type Cell, type Row, type Workbook, type Worksheet } from 'exceljs'
 import { AppError } from '../errors'
-import type { History, RoleLevel } from '../history'
+import type { History } from '../history'
 import { dateOf, readCell, SHEET, TABLE, valueOf } from './cells'
 
 export interface WorkbookContents extends History {
@@ -135,11 +135,14 @@ export async function readWorkbook(file: Buffer, lists: Lists): Promise<Workbook
   const workbook = await open(file)
   const activity = workbook.getWorksheet('Activity Overview')
   const hours = valueBeside(activity, 'Played hours')
+  const contents = readMatches(workbook, lists)
   return {
-    ...readMatches(workbook, lists),
+    ...contents,
     roleLevels: readRoleLevels(workbook.getWorksheet('Roles Ach'), lists.role),
     clanTags: readClanTags(workbook.getWorksheet('Victim-Nemesis Analysis')),
     startedOn: dateOf(valueBeside(activity, 'Starting date')),
     hoursPlayed: typeof hours === 'number' ? hours : null,
+    // The workbook counts them up to its last match.
+    hoursOn: contents.matches.toSorted((a, b) => b.match - a.match)[0]?.date ?? null,
   }
 }
