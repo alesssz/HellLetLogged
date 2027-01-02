@@ -3,16 +3,16 @@
 import type { Match } from '@hell-let-logged/shared'
 import type { ReactNode } from 'react'
 import { Analysis, Controls } from '@/components/analysis'
-import { TABLE } from '@/components/group-table'
-import { useHistory } from '@/components/history'
+import { TABLE } from '@/components/period-table'
+import { useCompared } from '@/components/history'
 import { TONES } from '@/components/match-comparison'
 import { MatchesLink } from '@/components/matches-link'
 import { Card } from '@/components/ui/card'
 import { formatComparable } from '@/lib/analysis'
 import { ENOUGH } from '@/lib/comparison'
 import { formatCount, formatNumber } from '@/lib/format'
-import { filterMatches, onMap, type Filters } from '@/lib/matches'
-import { compareWithUsual, lowPairs, type Compared, type LowPair } from '@/lib/to-improve'
+import { onMap, type Filters } from '@/lib/matches'
+import { lowPairs, type Compared, type LowPair } from '@/lib/to-improve'
 import { cn } from '@/lib/utils'
 
 const HEAD = 'text-base text-muted-foreground *:*:font-medium'
@@ -21,12 +21,11 @@ const format = (ratio: number) => formatComparable('killDeath', ratio)
 const played = (matches: Match[]) => formatCount(matches.length, 'match', 'matches')
 
 export default function ToImprovePage() {
-  return <Analysis title="To improve">{(matches, filters) => <ToImprove {...{ matches, filters }} />}</Analysis>
+  return <Analysis title="Breakdown">{(matches, filters) => <ToImprove {...{ matches, filters }} />}</Analysis>
 }
 
 function ToImprove({ matches, filters }: { matches: Match[], filters: Filters }) {
-  // With a map chosen there would be no others to compare it with.
-  const compared = compareWithUsual(matches, filterMatches(useHistory(), filters, ['map']))
+  const compared = useCompared(matches, filters)
   const below = compared.filter(({ below }) => below)
   const low = lowPairs(matches)
   return (

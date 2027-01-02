@@ -188,41 +188,46 @@ The app and the workbook are used side by side for a while. New matches are ente
 
 ## Analyses
 
-Every analysis in the workbook has a place in the app. Sheets that show the same figures with different filters become one section. In the order they are built:
+Every analysis in the workbook has a place in the app. Sheets that show the same figures with different filters become one section, and each section answers one question:
 
 | Section | Shows | Workbook sheets |
 |---|---|---|
 | **Matches** | The list, with search and filters | `HLL Database` |
 | **Match page** | Every value of a match, beside the player's own [average](#the-page-of-a-match) in similar matches, stating how many it covers | `Match Analysis`, `Summary` for one match |
-| **Overview** | Totals, averages and wins, by month, year, party, type and role | `Activity Overview`, `Summary` with its filters, the counts and charts in `Stat & Records` |
-| **Roles** | Totals and averages of each role | `Activity Overview`, the counts in `Stat & Records` |
-| **Maps** | Totals and averages of each map, its times of day together or apart | `Map Overview` |
-| **Trends** | Charts of results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match, each with its trend line; the share of the score from attack and from defence, and the player's share of the squad's; each role's latest matches beside those before | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
-| **Records** | Best values ever, each with the one it beat, and a notice when a new match beats one; longest kills and headshots by role, party and map, and how they spread over distance | `Stat & Records`, `Rankings of Kill Distance` |
-| **To improve** | Pairs of map and role whose K/D is clearly below the usual one of the role, and those with a K/D of 1 or less, stating how many matches each covers | `Improvement Plan` |
-| **Players** and **Clans** | Nemeses and victims, by nickname and by clan | `Victim-Nemesis Pivot`, `Victim-Nemesis Analysis` |
-| **Servers** | Matches played on each server, and their share | `Presence on Servers` |
-| **Progress** | Level of each role, and the days it took to reach it; hours played, in all and a day | `Roles Ach`, the pace of play in `Activity Overview` |
+| **Overview:** how is it going? | Totals, averages and wins, by month and year | `Activity Overview`, `Summary` with its filters, the counts and charts in `Stat & Records` |
+| **Trends:** am I improving? | Charts of results, scores, kills, deaths, K/D, accuracy, efficiency and lives, by month or match by match, each with its trend line; the share of the score from attack and from defence, and the player's share of the squad's; each role's latest matches beside those before | `Game Trend`, `Skill trend`, `Statistical`, `Activity Analysis`, `Kills per Match Analysis`, `Kills per match and role`, `Kills Trend`, `KD Ratio Trend`, `Life Trend` |
+| **Breakdown:** where does it go well or badly? | Averages and wins of each role, map, party, type and server, the times of day of a map together or apart | `Activity Overview`, `Map Overview`, `Presence on Servers`, the counts in `Stat & Records` |
+| **Breakdown**, by map and role | Pairs of map and role whose K/D is clearly below the usual one of the role, and those with a K/D of 1 or less, stating how many matches each covers | `Improvement Plan` |
+| **Records:** what is my best? | Best values ever, each with the one it beat, and a notice when a new match beats one; longest kills and headshots by role, party and map, and how they spread over distance | `Stat & Records`, `Rankings of Kill Distance` |
+| **Opponents:** who do I meet? | Nemeses and victims, by nickname and by clan | `Victim-Nemesis Pivot`, `Victim-Nemesis Analysis` |
+| **Progress**, in Overview | Level of each role, and the days it took to reach it; hours played, in all and a day | `Roles Ach`, the pace of play in `Activity Overview` |
 
 The workbook also estimates how many matches were played before the first recorded, as if the pace had always been the same. The app does not: nothing says it was.
 
 The last sheet, `Tabs`, holds the lists of maps, types, roles and parties, which the administrator keeps in the app.
 
-Matches, Overview, Trends, To improve, Roles, Maps, Records, Players and Clans share the same filters, each with any number of choices:
+Matches and every section of Stats share the same filters, each with any number of choices:
 
 - **Period:** a year, or the last 30 days, 90 days or 12 months.
 - **Map:** the place and the time of day, chosen apart.
 - **Role:** single roles, or a whole category at once.
 - **Party, type and server.**
 
-Each choice shows how many matches it would leave, given the other filters. What is chosen in an analysis holds in the others, and not in Matches.
+Each choice shows how many matches it would leave, given the other filters. What is chosen in a section of Stats holds in the others, and not in Matches.
 
-### Overview, roles and maps
+### Overview
 
-- **Overview** has five large figures, the matches of each month as bars, won and lost, a table that splits the matches by party, type, role, year or month, then every total and average in the sections of the game's screen.
+- **It has** five large figures, the matches of each month as bars, won and lost, a table of the years or the months, then every total and average in the sections of the game's screen.
+- **When there are pairs of map and role to improve,** it says how many, and leads to them.
 - **Choosing a month or a year**, in the chart or in the table, turns the whole page into its figures, and the chart dims the others. On a phone the bars are thin, and the table is the easier way.
-- **Roles and Maps** are rows, in order of the figure the player chooses, which stands out on each. A row opens on its averages beside those of all the roles, or maps, and leads to its matches, already filtered.
-- **Fewer than 10 matches** say little: unless the order is by matches, those roles and maps are listed apart, at the end.
+
+### Breakdown
+
+- **The player chooses by what:** role, map, map and role, party, type or server.
+- **The roles, maps and the others** are rows, in order of the figure the player chooses, which stands out on each. A row opens on its averages beside those of all the roles, or maps, and leads to its matches, already filtered.
+- **Fewer than 10 matches** say little: unless the order is by matches, those rows are listed apart, at the end.
+- **Older matches have no server.** They are left out of that list, which says how many they are.
+- **By map and role** the page shows only the pairs to improve, as they are too many to list.
 
 ### Trends
 
@@ -243,7 +248,7 @@ Each choice shows how many matches it would leave, given the other filters. What
 - **With a filter,** they are the records of a role, a map or a year.
 - **The game gives one distance for a match,** that of its longest kill. It can be zero in a match with kills: those matches are counted apart.
 
-### To improve
+### The pairs to improve
 
 - **The usual K/D of a role on a map** is the one the player has with the same role on all the other maps. A fixed threshold would hide a weak map in a strong role.
 - **A pair is listed only when it is clearly below,** by more than twice its margin of error, as for a trend. Both sides need at least 10 matches, and the times of day of a place count together.
@@ -286,17 +291,16 @@ Dark, in the colours of the game. Landscapes drawn for the app stand for the map
 | Entry | Sections |
 |---|---|
 | Matches | Matches, each opening its page |
-| Stats | Overview, Trends, To improve, Progress |
-| Roles and maps | Roles, Maps, Servers |
-| Records | Records |
-| Opponents | Players, Clans |
+| Stats | Overview, Trends, Breakdown, Records, Opponents |
 | Lists | The names the app accepts, apart from the statistics on them |
 | Account, under the player's initial | Members, Export, Profile, Allowlist, Sign out |
 
 - **On a PC** the entries are in a bar at the top, beside a button to add matches. A bar rather than a side menu: the entries are few, and tables need the width.
 - **On a phone, a tablet or a narrow window** the same entries are at the bottom of the screen, each a drawing above a short name.
-- **An entry opens its first section.** The others are tabs at the top of each of its pages, and only there.
-- **A section enters the menu once it exists.** The menu never leads to an empty page.
+- **Stats opens its first section.** The others are tabs beside the title. On a phone they would not fit: the title itself opens a menu of them.
+- **A section is a question, not a sheet of the workbook.** Another way to split the same matches is one more choice in Breakdown, not one more page.
+- **The choices of Breakdown and Opponents** are below the title, each with its own address, so the browser's back button works between them.
+- **A section appears once it exists.** The menu never leads to an empty page.
 
 ### Colours
 

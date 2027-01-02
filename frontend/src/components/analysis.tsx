@@ -1,20 +1,23 @@
 import type { Match } from '@hell-let-logged/shared'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { filterMatches, type Filters } from '@/lib/matches'
 import { useView } from '@/lib/views'
 import { FilteredPage } from './filtered-page'
 import { CHIP } from './filters'
 import { useHistory } from './history'
+import { PageViews, StatsTabs, StatsTitle } from './main-nav'
 import { Card } from './ui/card'
+import { Select } from './ui/select'
 
-/** A page on the matches left by the filters, the same in every analysis. */
+/** A page of Stats, on the matches left by the filters, the same in all of them. */
 export function Analysis({ title, children }: { title: string, children: (matches: Match[], filters: Filters, onFilter: (filters: Filters) => void) => ReactNode }) {
   const history = useHistory()
   const [{ filters }, change] = useView('analyses')
   const matches = filterMatches(history, filters)
   const onFilter = (filters: Filters) => change({ filters })
   return (
-    <FilteredPage title={title} matches={history} query={{ search: '', filters }} found={matches.length} onChange={onFilter}>
+    <FilteredPage title={<StatsTitle title={title} />} tabs={<StatsTabs />} matches={history} query={{ search: '', filters }} found={matches.length} onChange={onFilter}>
+      <PageViews />
       {matches.length ? children(matches, filters, onFilter) : <Card>No match fits. Change the filters.</Card>}
     </FilteredPage>
   )
@@ -26,6 +29,17 @@ export function Controls({ about, children }: { about: string, children?: ReactN
     <div className="-my-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-muted-foreground">
       <p role="status">{about}</p>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">{children}</div>
+    </div>
+  )
+}
+
+/** A menu that is part of the text around it. */
+export function OrderBy({ id, children, ...choice }: Pick<ComponentProps<typeof Select>, 'options' | 'value' | 'onChoose'> & { id: string, children?: ReactNode }) {
+  return (
+    <div className="flex items-center">
+      <span aria-hidden>Order by</span>
+      <Select quiet id={id} label="Order by" className="mr-0 text-foreground" {...choice} />
+      {children}
     </div>
   )
 }

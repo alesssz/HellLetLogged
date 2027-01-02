@@ -6,7 +6,7 @@ Guidance for Claude Code in this repository. Start from [README.md](README.md); 
 
 Hell Let Logged records and analyses a player's Hell Let Loose matches, replacing a large Excel workbook: screenshots of the end-of-match screen are read in the browser, confirmed by the player and saved. Next.js for the interface (`frontend/`), an Express API (`backend/`), code common to both (`shared/`), all in TypeScript; Supabase for Postgres and sign-in; deployed on Vercel as one project.
 
-**Built so far:** the match fields and checks (`shared/`), the screenshot reader (`frontend/src/reader/`), the foundations (database with its permissions, API, sign-in, profile and allowlist pages), the lists of maps, types, parties and roles that the administrator edits, the import from the workbook, the match list, recording, editing and deleting matches, the export, the comparison of a match with similar ones, and the overview, trends, what to improve, roles, maps, records and opponents. It is not online, and lacks the other analyses. The work is split into phases.
+**Built so far:** the match fields and checks (`shared/`), the screenshot reader (`frontend/src/reader/`), the foundations (database with its permissions, API, sign-in, profile and allowlist pages), the lists of maps, types, parties and roles that the administrator edits, the import from the workbook, the match list, recording, editing and deleting matches, the export, the comparison of a match with similar ones, and the statistics: overview, trends, breakdown, records and opponents. It is not online, and lacks the other analyses. The work is split into phases.
 
 | Need | Read |
 |---|---|

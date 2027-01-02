@@ -7,7 +7,7 @@ import { bandOf, DISTANCES_BY, recordsOf, spreadOf, type Best } from '@/lib/reco
 import { useView } from '@/lib/views'
 import { Either } from './analysis'
 import { CHIP } from './filters'
-import { TABLE } from './group-table'
+import { TABLE } from './period-table'
 import { Section } from './sections'
 
 function shareOf(part: number, whole: number): string {

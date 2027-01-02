@@ -180,8 +180,8 @@ The figures of each point are checked against the workbook's sheets: a differenc
 - *Check:* against `Victim-Nemesis Pivot` and `Victim-Nemesis Analysis`, whose clans also count nicknames with the tag inside a word.
 
 **5.8 Servers and progress**
-- Matches on each server, and their share.
-- Role levels with the date and the days it took; the user updates them, with the hours played.
+- The share of the matches played on each server, in the breakdown by server.
+- In the overview, role levels with the date and the days it took; the user updates them, with the hours played.
 - Hours a day, up to the day the hours were updated, which is stored with them: counted up to today, they would fall on their own.
 - *Check:* against `Presence on Servers` and `Roles Ach`.
 

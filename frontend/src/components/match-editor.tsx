@@ -81,7 +81,7 @@ export function MatchEditor({ recorded, values, start, onEdit, onSave, onCancel,
           ))}
         </div>
       </Card>
-      <div className="sticky bottom-0 z-1 flex flex-wrap items-center gap-3 border-t border-border bg-background py-3.5 max-xl:bottom-17">
+      <div className="sticky bottom-0 z-1 flex flex-wrap items-center gap-3 border-t border-border bg-background py-3.5 max-lg:bottom-17">
         <div className="min-w-56 flex-1">
           <Message error={failure} success={failure || question ? null : changed.length ? `${formatCount(changed.length, 'value')} changed` : 'Nothing changed yet'} />
           {question && <p role="alert" className="text-primary">{`${question}. Is it right?`}</p>}

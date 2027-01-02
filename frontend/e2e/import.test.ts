@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { empty, signIn as tokenOf } from '../../backend/test/local'
 import { day, workbook, type Row } from '../../backend/test/workbook'
 import { match } from '../../shared/test/match'
-import { open, openAdd, pick, signIn } from './app'
+import { open, openAdd, openStats, pick, signIn } from './app'
 
 // Not the user of record.test.ts, which runs at the same time.
 const clean = () => empty('importer')
@@ -72,7 +72,7 @@ test('every page shares one column on a wide screen', async ({ page }) => {
   await signIn(page, 'importer')
   await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
   const column = await left('Your matches')
-  for (const [path, title] of [['/matches/new', 'Add your matches'], ['/overview', 'Overview'], ['/roles', 'Roles'], ['/maps', 'Maps'], ['/lists', 'List of maps'], ['/allowlist', 'Allowlist']] as const) {
+  for (const [path, title] of [['/matches/new', 'Add your matches'], ['/overview', 'Overview'], ['/breakdown/role', 'Breakdown'], ['/opponents/players', 'Opponents'], ['/lists', 'List of maps'], ['/allowlist', 'Allowlist']] as const) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
     expect(await left(title)).toBe(column)
@@ -190,11 +190,11 @@ test('the overview adds up the matches, and those of a month alone', async ({ pa
 
   await page.getByRole('button', { name: 'Oct 2026, 3 matches, 2 won' }).click()
   await expect(summary).toHaveText('Oct 2026: 3 matches, 2 won and 1 lost, on 2 days: 1.5 a day played.')
-  await expect(page.getByRole('row', { name: /^USA 3 67% 3\.33/ })).toBeVisible()
   await page.getByRole('button', { name: 'Combat' }).click()
   await expect(page.getByText('Infantry kills5016.7')).toBeVisible()
   await expect(page.getByText('Headshotsnot recorded––')).toBeVisible()
 
+  await expect(page.getByRole('row', { name: /^2026 6 83% 2\.67/ })).toBeVisible()
   await page.getByRole('button', { name: 'Month', exact: true }).click()
   await page.getByRole('button', { name: 'Sept 2026', exact: true }).click()
   await expect(figure('Won')).toHaveText('100%')
@@ -203,10 +203,11 @@ test('the overview adds up the matches, and those of a month alone', async ({ pa
   await expect(summary).toHaveText('1 match, 0 won and 1 lost, on 1 day: 1.0 a day played.')
 })
 
-test('roles and maps are put in order, opened, and lead to their matches', async ({ page }) => {
+test('the matches are broken down, put in order, opened, and lead to their list', async ({ page }) => {
   await signIn(page, 'importer')
   const names = page.getByRole('listitem').getByRole('heading')
-  await open(page, 'Roles and maps')
+  const by = (name: string) => page.getByRole('navigation', { name: 'Breakdown' }).getByRole('link', { name, exact: true }).click()
+  await openStats(page, 'Breakdown')
   await expect(names).toHaveText([/^Medic4 matches/, /^Sniper1 match/, /^Spotter1 match/])
   await pick(page, 'Order by', 'Kills')
   await expect(page.getByRole('heading', { name: 'Fewer than 10 matches' })).toBeVisible()
@@ -216,7 +217,7 @@ test('roles and maps are put in order, opened, and lead to their matches', async
 
   await filters(page).getByRole('button', { name: 'Period Any' }).click()
   await filters(page).getByRole('button', { name: '6 2026' }).click()
-  await page.getByRole('navigation', { name: 'Roles and maps' }).getByRole('link', { name: 'Maps' }).click()
+  await by('Map')
   await expect(names).toHaveText([/^Kursk/, /^Foy/])
   await expect(filters(page).getByRole('button', { name: 'Period 2026' })).toBeVisible()
   await page.getByRole('button', { name: 'Each time of day' }).click()
@@ -228,13 +229,25 @@ test('roles and maps are put in order, opened, and lead to their matches', async
   for (const chosen of ['Period 2026', 'Map Foy +1']) await expect(filters(page).getByRole('button', { name: chosen })).toBeVisible()
   await page.goBack()
   await expect(names).toHaveText([/^Kursk Day/, /^Foy Night/])
+
+  await by('Type')
+  await expect(names).toHaveText([/^Warfare6 matches/])
+  await by('Party')
+  await expect(names).toHaveText([/^USA6 matches/])
+  await by('Server')
+  await expect(page.getByRole('status')).toHaveText('1 server, 5 matches without one')
+  await page.getByRole('button', { name: 'Iron Orchard #1' }).click()
+  await expect(page.getByText('Kills30.030.0')).toBeVisible()
+  await page.getByRole('link', { name: 'See this match of Iron Orchard #1' }).click()
+  await expect(page.getByText('1 match, 0% won')).toBeVisible()
+  await expect(filters(page).getByRole('button', { name: 'Server Iron Orchard #1' })).toBeVisible()
 })
 
 test('the analyses are empty without matches, and explain an error', async ({ page }) => {
   await signIn(page, 'importer')
   await expect(page.getByRole('heading', { name: 'Your matches' })).toBeVisible()
   await page.route('**/api/matches/all', route => route.fulfill({ json: { fields: [], rows: [] } }))
-  await page.goto('/roles')
+  await page.goto('/breakdown/role')
   await expect(page.getByRole('heading', { name: 'No matches yet' })).toBeVisible()
   await page.route('**/api/matches/all', route => route.abort())
   await page.goto('/overview')
@@ -277,8 +290,7 @@ test('a file that cannot be imported is explained', async ({ page }) => {
 
 test('a chart follows a figure by month or match by match, for a role too', async ({ page }) => {
   await signIn(page, 'importer')
-  await open(page, 'Stats')
-  await page.getByRole('navigation', { name: 'Stats' }).getByRole('link', { name: 'Trends' }).click()
+  await openStats(page, 'Trends')
   const status = page.getByRole('status')
   await expect(status).toHaveText('6 matches, 2 months')
   await expect(page.getByText('over 6 matches. Too few for a trend.')).toBeVisible()
@@ -307,7 +319,7 @@ test('a chart follows a figure by month or match by match, for a role too', asyn
 
 test('the records lead to their matches, and follow the filters', async ({ page }) => {
   await signIn(page, 'importer')
-  await open(page, 'Records')
+  await openStats(page, 'Records')
   await expect(page.getByRole('link', { name: /^Infantry kills 30 Match 6, .* Before: 10 in match 1$/ })).toBeVisible()
   await expect(page.getByText('Longest kill–Never in these matches')).toBeVisible()
   await expect(page.getByText(/^Never in these matches: Headshots, /)).toBeVisible()
@@ -331,7 +343,9 @@ test('the pairs of map and role to improve lead to their matches', async ({ page
   await page.route('**/api/matches/all', route => route.fulfill({ json: toTable(matches.map((played, index) => ({ ...played, match: index + 1 }))) }))
   await signIn(page, 'importer')
   await open(page, 'Stats')
-  await page.getByRole('navigation', { name: 'Stats' }).getByRole('link', { name: 'To improve' }).click()
+  await expect(page.getByText('1 pair of map and role is clearly below your usual K/D.')).toBeVisible()
+  await page.getByRole('link', { name: 'See what to improve' }).click()
+  await expect(page.getByRole('navigation', { name: 'Stats' }).getByRole('link', { name: 'Breakdown' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('status')).toHaveText('21 matches')
   await expect(page.getByRole('row', { name: 'Foy Medic 10 1.20 2.00 1.20' })).toBeVisible()
   await expect(page.getByRole('row', { name: /^Kursk/ })).toHaveCount(0)
@@ -361,12 +375,12 @@ test('opponents are put in order, found, and lead to their matches', async ({ pa
   for (const [index, changes] of [met, { ...met, victim: 'Aqx', victimKills: 1 }, { nemesis: 'Marlow', nemesisKills: 5 }].entries()) {
     expect((await page.request.post('/api/matches?confirmed=true', { headers, data: match({ match: 801 + index, map: 'Tobruk Day', ...changes }) })).status()).toBe(201)
   }
-  await open(page, 'Opponents')
+  await openStats(page, 'Opponents')
   const status = page.getByRole('status')
   const names = page.getByRole('rowheader')
   await expect(status).toHaveText('5 players, 2 met again')
   await expect(names).toHaveText(['Pellworm', '[QX] Pellworm', 'Marlow', /./, /./])
-  await page.getByRole('button', { name: 'You killed most' }).click()
+  await pick(page, 'Order by', 'You killed most')
   await expect(names.first()).toHaveText('[qxr]Dunbar')
   await page.getByLabel('Find a nickname').fill('[qx] p')
   await expect(names).toHaveCount(1)
@@ -392,7 +406,7 @@ test('opponents are put in order, found, and lead to their matches', async ({ pa
   await expect(page.getByText('killed you 3 times')).toHaveCount(2)
   expect(await overflow()).toBe(0)
   await page.getByRole('link', { name: 'Match 802' }).click()
-  await page.getByRole('link', { name: '← Players' }).click()
+  await page.getByRole('link', { name: '← Opponents' }).click()
   await expect(page.getByRole('button', { name: '[QX] Pellworm' })).toHaveAttribute('aria-expanded', 'true')
 
   await page.getByRole('navigation', { name: 'Opponents' }).getByRole('link', { name: 'Clans' }).click()
@@ -405,23 +419,34 @@ test('opponents are put in order, found, and lead to their matches', async ({ pa
 test('matches, analyses and import fit a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  const section = async (name: string) => {
+    await page.getByRole('heading', { level: 1 }).getByRole('button').click()
+    await page.getByRole('menuitem', { name }).click()
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  }
   await signIn(page, 'importer')
   await expect(page.getByRole('listitem').first()).toBeVisible()
   expect(await overflow()).toBe(0)
   await page.getByRole('link', { name: 'Stats' }).click()
   await page.getByRole('button', { name: 'Combat' }).click()
   expect(await overflow()).toBe(0)
-  await page.getByRole('navigation', { name: 'Stats' }).getByRole('link', { name: 'Trends' }).click()
+  await expect(page.getByRole('navigation', { name: 'Stats' })).toBeHidden()
+  await section('Trends')
   await page.getByRole('button', { name: 'See the values' }).click()
   expect(await overflow()).toBe(0)
-  await open(page, 'Roles')
-  await page.getByRole('navigation', { name: 'Roles and maps' }).getByRole('link', { name: 'Maps' }).click()
+  await section('Breakdown')
+  await page.getByRole('navigation', { name: 'Breakdown' }).getByRole('link', { name: 'Map', exact: true }).click()
   await page.getByRole('button', { name: 'Foy' }).click()
   await expect(page.getByRole('link', { name: 'See this match' })).toBeVisible()
   expect(await overflow()).toBe(0)
-  await open(page, 'Records')
+  await section('Records')
   await expect(page.getByRole('link', { name: /^Infantry kills/ })).toBeVisible()
   expect(await overflow()).toBe(0)
+  await page.setViewportSize({ width: 640, height: 740 })
+  await expect(page.getByRole('navigation', { name: 'Stats' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 }).getByRole('button')).toBeHidden()
+  expect(await overflow()).toBe(0)
+  await page.setViewportSize({ width: 360, height: 740 })
   await openAdd(page)
   await choosing(page, await workbook([...ROWS.slice(0, 5), { ...ROWS[5], Date: day('2026-01-01') }]))
   await expect(page.getByText('Nothing new here')).toBeVisible()

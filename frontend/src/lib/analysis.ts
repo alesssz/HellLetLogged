@@ -6,14 +6,17 @@ import { formatAverage, formatNumber, formatPeriod, typeOf } from './format'
 /** What the matches can be split by. */
 export const GROUPINGS = {
   Party: ({ party }) => party,
-  Type: ({ type }) => type,
   Role: ({ role }) => role,
   Year: ({ date }) => date.slice(0, 4),
   Month: ({ date }) => date.slice(0, 7),
 } satisfies Record<string, (match: Match) => string>
 
-export type Grouping = keyof typeof GROUPINGS
 export type MatchGroup = [name: string, matches: Match[]]
+
+/** What the matches are broken down by, and the word for many of each. */
+export const BREAKDOWNS = { role: 'roles', map: 'maps', party: 'parties', type: 'types', server: 'servers' }
+
+export type Breakdown = keyof typeof BREAKDOWNS
 
 /** The most played first. */
 export function groupsOf(matches: Match[], nameOf: (match: Match) => string): MatchGroup[] {
