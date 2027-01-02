@@ -66,7 +66,7 @@ export interface AllowlistEntry {
 
 export type ApiErrorCode =
   | 'signed_out' | 'not_a_member' | 'not_an_administrator'
-  | 'invalid' | 'not_found' | 'already_allowed' | 'own_email' | 'match_exists' | 'unconfirmed' | 'already_listed' | 'in_use' | 'unexpected'
+  | 'invalid' | 'not_found' | 'already_allowed' | 'own_email' | 'match_exists' | 'unconfirmed' | 'already_listed' | 'in_use' | 'too_many_requests' | 'unexpected'
 
 export interface ApiErrorBody {
   error: { code: ApiErrorCode, message: string }

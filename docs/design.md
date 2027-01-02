@@ -376,6 +376,7 @@ Everything is in TypeScript, in one pnpm workspace.
 - **Permissions are checked twice:** by the backend, and by the database's Row Level Security. The backend acts as the signed-in user and never uses the service key.
 - **Only a publishable Supabase key is accepted.** It is written into the pages, so with any other the build stops, and the API does not start.
 - **Session and allowlist are checked at every request**, by both. Only the health endpoint answers without them.
+- **Each address can send 600 requests a minute.** Beyond them the API refuses, until the minute is over. The count is in the memory of the server.
 
 ### One deployment
 

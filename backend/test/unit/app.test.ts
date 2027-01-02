@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, expect, test, vi } from 'vitest'
 import { createApp } from '../../src/app'
 import type { Session } from '../../src/repositories/session'
+import { REQUESTS_A_MINUTE } from '../../src/routes'
 import { start } from '../start'
 import { workbook } from '../workbook'
 import { fromTable, WORKBOOK_TYPE, type Lists, type Match, type MatchTable, type Progress } from '@hell-let-logged/shared'
@@ -133,6 +134,15 @@ const PROTECTED = [
 
 test('health answers without signing in', async () => {
   expect(await api.call('GET', '/health')).toEqual({ status: 200, body: { status: 'ok' } })
+})
+
+test('too many requests from one address are refused, and those from another are not', async () => {
+  const limited = await start(createApp(connect))
+  const from = (address: string) => limited.call('GET', '/health', { headers: { 'x-forwarded-for': address } })
+  for (let sent = 0; sent < REQUESTS_A_MINUTE; sent += 100) await Promise.all(Array.from({ length: 100 }, () => from('203.0.113.1')))
+  expect(await from('203.0.113.1')).toMatchObject({ status: 429, body: { error: { code: 'too_many_requests' } } })
+  expect((await from('203.0.113.2')).status).toBe(200)
+  await limited.close()
 })
 
 test.each(PROTECTED)('%s %s refuses who is signed out', async (method, path) => {

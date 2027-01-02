@@ -205,7 +205,7 @@ The figures of each point are checked against the workbook's sheets: a differenc
 - Keys go in Vercel's settings, never in the project's files.
 - The administrator is set in the database: their email on the allowlist, and the role once they have signed in.
 - The daily request that keeps Supabase active.
-- The API limits how many requests it accepts from each user and address, before it is reachable from outside. The counter is shared: one in memory would be separate for each of Vercel's instances. The CodeQL alerts dismissed for this (`js/missing-rate-limiting`) are reopened, and closed by the fix.
+- The count of the requests from each address is shared, before the API is reachable from outside. The one in memory is separate for each of Vercel's instances.
 - An imported file is refused when its content is too large once expanded, before it fills the memory.
 - The site sends security headers: no other site can show it inside a page of its own, and the browser loads only what the app needs.
 - An unknown address and an unexpected error have a page in the app's style, with a way back.

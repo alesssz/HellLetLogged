@@ -1,5 +1,6 @@
 import { MAX_WORKBOOK_BYTES, WORKBOOK_TYPE } from '@hell-let-logged/shared'
 import { json, raw, Router } from 'express'
+import { rateLimit } from 'express-rate-limit'
 import { addEmail, listEmails, removeEmail } from '../controllers/allowlist'
 import { addTag, listTags, removeTag } from '../controllers/clans'
 import { importWorkbook, previewImport } from '../controllers/history'
@@ -7,11 +8,22 @@ import { createEntry, deleteEntry, showLists, updateEntry } from '../controllers
 import { createMatch, exportMatches, listMatches, listWholeMatches, removeMatch, replaceMatch, showMatch } from '../controllers/matches'
 import { changeProfile, showProfile } from '../controllers/profile'
 import { replaceProgress, showProgress } from '../controllers/progress'
+import { AppError } from '../errors'
 import { authenticate, requireAdmin } from '../middleware/authenticate'
 import type { Connect } from '../repositories/session'
 
+/** From one address. The browser tests, with four players at once, stay below it. */
+export const REQUESTS_A_MINUTE = 600
+
 export function routes(connect: Connect): Router {
   const router = Router()
+  router.use(rateLimit({
+    windowMs: 60_000,
+    limit: REQUESTS_A_MINUTE,
+    handler: () => {
+      throw new AppError(429, 'too_many_requests', 'Too many requests. Wait a minute and try again')
+    },
+  }))
   router.get('/health', (_request, response) => {
     response.json({ status: 'ok' })
   })
