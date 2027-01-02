@@ -32,12 +32,12 @@ export function OpponentsTable<Shown extends Opponent>({ of, opponents, about, l
   children: (opponent: Shown) => ReactNode
 }) {
   const { name: player, worded } = usePlayer()
-  // Longer than "you": on a phone it would push the last columns out.
-  const side = cn(player && 'max-sm:min-w-16 max-sm:wrap-anywhere')
+  // Longer than "you": it would push the last columns out.
+  const side = cn(player && 'min-w-16 wrap-anywhere sm:min-w-28')
   const most = Math.max(1, ...opponents.flatMap(({ killedYou, killed }) => [killedYou, killed]))
   return (
     <table className={cn(TABLE, 'max-sm:whitespace-normal max-sm:[&_td]:px-1 max-sm:[&_th]:px-1')}>
-      <thead className="text-base text-muted-foreground *:*:font-medium">
+      <thead className="text-base whitespace-normal text-muted-foreground *:*:font-medium">
         <tr>
           <th scope="col">{of}</th>
           <th scope="col" className={side}>{worded('Killed you')}</th>
@@ -53,9 +53,9 @@ export function OpponentsTable<Shown extends Opponent>({ of, opponents, about, l
         return (
           <tbody key={name}>
             <tr className="relative border-t border-border hover:bg-raised">
-              <th scope="row" className="font-normal wrap-anywhere whitespace-normal">
+              <th scope="row" className="font-normal wrap-anywhere whitespace-normal sm:min-w-40">
                 <button type="button" aria-expanded={opened} className="cursor-pointer text-left font-display text-[21px]/[1.1] font-bold after:absolute after:inset-0" onClick={() => onOpen(opened ? '' : name)}>{name}</button>
-                {about && <span className="block text-base/snug text-muted-foreground">{about(opponent)}</span>}
+                {about && <span className="block text-base/snug whitespace-nowrap text-muted-foreground">{about(opponent)}</span>}
               </th>
               <Kills kills={killedYou} matches={nemesis.length} className={TONES.worse} />
               <td className={ON_PC}>
@@ -66,7 +66,7 @@ export function OpponentsTable<Shown extends Opponent>({ of, opponents, about, l
               </td>
               <Kills kills={killed} matches={victim.length} className={TONES.better} />
               <td className={ON_PC}>{last[1](opponent)}</td>
-              <td><img src="/chevron.svg" alt="" className={cn('ml-auto size-5 max-sm:size-4', opened && 'rotate-180')} /></td>
+              <td><img src="/chevron.svg" alt="" className={cn('ml-auto size-5 max-w-none max-sm:size-4', opened && 'rotate-180')} /></td>
             </tr>
             {opened && <tr className="bg-background/35"><td colSpan={6} className="text-left whitespace-normal">{children(opponent)}</td></tr>}
           </tbody>

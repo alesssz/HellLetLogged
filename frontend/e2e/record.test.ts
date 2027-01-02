@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test, type Page, type Request } from '@playwright/test'
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test'
 import { connectTo } from '../../backend/src/repositories/session'
 import { config, emptyTester, signIn as tokenOf } from '../../backend/test/local'
 import { readWorkbook } from '../../backend/src/workbook/read'
@@ -325,6 +325,8 @@ test('another member browses the shared matches without changing them, until the
   const headers = { Authorization: `Bearer ${await tokenOf('tester')}` }
   const change = async (data: object) => expect((await page.request.patch('/api/me', { headers, data })).status()).toBe(200)
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  // A card hides what does not fit in it.
+  const hidden = (table: Locator) => table.evaluate(({ scrollWidth, parentElement }) => scrollWidth - (parentElement?.clientWidth ?? 0))
   const edit = page.getByRole('button', { name: /^Edit|^Add/ })
   for (const [method, path, data] of [
     ['put', 'progress', { startedOn: '2020-04-19', hoursPlayed: 1180.5, hoursOn: '2026-10-06', roleLevels: [] }],
@@ -364,7 +366,9 @@ test('another member browses the shared matches without changing them, until the
     await expect(edit).toHaveCount(0)
     await stats.getByRole('link', { name: 'Records' }).click()
     await page.getByRole('link', { name: /Match 111/ }).first().click()
-    await page.getByRole('link', { name: '← Records' }).click()
+    await expect(page.getByRole('heading', { name: 'Stalingrad Day' })).toBeVisible()
+    // Each page asks again for the player: an answer still on its way would already be "Not shared".
+    await Promise.all([page.waitForResponse(/\/api\/players\/[^/]+$/), page.getByRole('link', { name: '← Records' }).click()])
     await expect(page.getByRole('navigation', { name: 'Ines' })).toBeVisible()
 
     await change({ sharesMatches: false })
@@ -386,8 +390,16 @@ test('another member browses the shared matches without changing them, until the
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       if (path.startsWith('/opponents')) await expect(page.getByRole('table')).toBeVisible()
       expect(await overflow(), path).toBe(0)
-      // A card hides what does not fit in it.
-      for (const table of await page.getByRole('table').all()) expect(await table.evaluate(({ scrollWidth, parentElement }) => scrollWidth - (parentElement?.clientWidth ?? 0)), path).toBeLessThanOrEqual(0)
+      for (const table of await page.getByRole('table').all()) expect(await hidden(table), path).toBeLessThanOrEqual(0)
+    }
+
+    await page.goto(page.url().replace('/matches/111', '/opponents/clans'))
+    const clan = page.getByRole('row', { name: /^ABC/ })
+    for (const width of [360, 700, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 740 })
+      expect((await clan.getByText('1 player').boundingBox())?.height, `one line at ${width}`).toBeLessThan(30)
+      expect((await clan.locator('img').boundingBox())?.width, `chevron at ${width}`).toBe(width < 640 ? 16 : 20)
+      expect(await hidden(page.getByRole('table')), `table at ${width}`).toBeLessThanOrEqual(0)
     }
   } finally {
     await change({ name: 'New player', sharesMatches: false })
